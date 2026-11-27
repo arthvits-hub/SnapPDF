@@ -62,6 +62,7 @@ header {
     align-items:center;
     justify-content:space-between;
     gap:15px;
+    flex-wrap:wrap;
 }
 
 .logo {
@@ -79,6 +80,7 @@ header {
     display:flex;
     gap:10px;
     align-items:center;
+    flex-wrap:wrap;
 }
 
 .small-btn {
@@ -93,6 +95,13 @@ header {
 
 .small-btn:hover {
     border-color:var(--primary);
+}
+
+.auth-status {
+    color:var(--muted);
+    font-size:12px;
+    max-width:180px;
+    overflow-wrap:anywhere;
 }
 
 .hero {
@@ -292,7 +301,6 @@ footer strong {
     margin-top:15px;
 }
 
-/* Crop editor uses the same photo preview */
 .crop-container {
     width:100%;
     max-width:500px;
@@ -309,7 +317,6 @@ footer strong {
     max-width:100%;
 }
 
-/* Red crop lines and handles */
 .cropper-view-box {
     outline:2px solid red;
     outline-color:red;
@@ -336,7 +343,6 @@ footer strong {
     background-color:red !important;
 }
 
-/* Shorter and thicker slide control */
 .slide-create {
     margin-top:20px;
     padding:16px;
@@ -405,7 +411,6 @@ footer strong {
     margin-top:8px;
 }
 
-/* PRIVACY POLICY */
 .privacy-content {
     color:var(--text);
     line-height:1.8;
@@ -475,8 +480,11 @@ footer strong {
     <div class="logo">Snap<span>PDF</span></div>
 
     <div class="header-actions">
-        <button class="small-btn" id="themeBtn"
-        onclick="toggleTheme()">🌙 Theme</button>
+        <span id="authStatus" class="auth-status">Guest mode</span>
+        <button class="small-btn" id="googleLoginBtn" onclick="signInWithGoogle()">Google Login</button>
+        <button class="small-btn" id="xLoginBtn" onclick="signInWithX()">X Login</button>
+        <button class="small-btn hidden" id="logoutBtn" onclick="signOutUser()">Logout</button>
+        <button class="small-btn" id="themeBtn" onclick="toggleTheme()">🌙 Theme</button>
     </div>
 </header>
 
@@ -521,85 +529,46 @@ footer strong {
 
     </div>
 
-    <!-- MERGE PDF -->
     <section class="workspace" id="merge">
         <h2>📑 Merge PDF</h2>
         <p class="description">Select 2 to 5 PDF files to combine.</p>
-
-        <input type="file" id="mergeFiles"
-        accept=".pdf,application/pdf" multiple>
-
+        <input type="file" id="mergeFiles" accept=".pdf,application/pdf" multiple>
         <div class="file-list" id="mergeList"></div>
-
-        <button class="primary-btn" onclick="mergePDFs()">
-            Merge PDF
-        </button>
-
+        <button class="primary-btn" onclick="mergePDFs()">Merge PDF</button>
         <p class="message" id="mergeMessage"></p>
     </section>
 
-    <!-- SPLIT PDF -->
     <section class="workspace" id="split">
         <h2>✂️ Split PDF</h2>
         <p class="description">
             Choose how many pages you want to extract.
             Each selected page will be downloaded as a separate PDF.
         </p>
-
-        <input type="file" id="splitFile"
-        accept=".pdf,application/pdf">
-
+        <input type="file" id="splitFile" accept=".pdf,application/pdf">
         <label for="splitCount">Number of pages to extract:</label>
-        <input type="number" id="splitCount"
-        min="1" placeholder="Enter number of pages">
-
-        <button class="primary-btn" onclick="splitPDF()">
-            Split PDF
-        </button>
-
+        <input type="number" id="splitCount" min="1" placeholder="Enter number of pages">
+        <button class="primary-btn" onclick="splitPDF()">Split PDF</button>
         <p class="message" id="splitMessage"></p>
     </section>
 
-    <!-- ROTATE PDF -->
     <section class="workspace" id="rotate">
         <h2>🔄 Rotate PDF</h2>
-        <p class="description">
-            Select a PDF file to rotate all its pages by 90 degrees.
-        </p>
-
-        <input type="file" id="rotateFile"
-        accept=".pdf,application/pdf">
-
-        <button class="primary-btn" onclick="rotatePDF()">
-            Rotate PDF
-        </button>
-
+        <p class="description">Select a PDF file to rotate all its pages by 90 degrees.</p>
+        <input type="file" id="rotateFile" accept=".pdf,application/pdf">
+        <button class="primary-btn" onclick="rotatePDF()">Rotate PDF</button>
         <p class="message" id="rotateMessage"></p>
     </section>
 
-    <!-- JPG TO PDF -->
     <section class="workspace" id="jpg">
         <h2>🖼️ JPG to PDF</h2>
-        <p class="description">
-            Select multiple JPG or PNG images to create one PDF.
-        </p>
-
-        <input type="file" id="jpgFiles"
-        accept="image/jpeg,image/png" multiple>
-
+        <p class="description">Select multiple JPG or PNG images to create one PDF.</p>
+        <input type="file" id="jpgFiles" accept="image/jpeg,image/png" multiple>
         <div class="file-list" id="jpgList"></div>
-
-        <input type="text" id="jpgName"
-        placeholder="Enter PDF file name">
-
-        <button class="primary-btn" onclick="imagesToPDF()">
-            Convert to PDF
-        </button>
-
+        <input type="text" id="jpgName" placeholder="Enter PDF file name">
+        <button class="primary-btn" onclick="imagesToPDF()">Convert to PDF</button>
         <p class="message" id="jpgMessage"></p>
     </section>
 
-    <!-- SCAN DOCUMENT -->
     <section class="workspace" id="scan">
         <h2>📷 Scan Document</h2>
         <p class="description">
@@ -610,208 +579,85 @@ footer strong {
         <input type="file" id="cameraInput"
         accept="image/*" capture="environment" class="hidden">
 
-        <button class="primary-btn" id="startScanBtn"
-        onclick="openScanner()">
+        <button class="primary-btn" id="startScanBtn" onclick="openScanner()">
             📷 Start Scanning
         </button>
 
         <div id="scanReview" class="scan-review hidden">
-
-            <!-- Same image is used for preview and cropping -->
             <div class="crop-container">
                 <img id="scanPreview" class="scan-preview" alt="Photo preview">
             </div>
 
             <div id="normalScanButtons">
-                <button class="primary-btn" onclick="startCrop()">
-                    ✂️ Crop
-                </button>
-
-                <button class="secondary-btn" onclick="rotatePendingPhoto()">
-                    ↻ Rotate Photo
-                </button>
-
-                <button class="primary-btn" onclick="acceptScanPhoto()">
-                    ✓ OK
-                </button>
-
-                <button class="secondary-btn" onclick="retryScanPhoto()">
-                    ↻ Retry
-                </button>
+                <button class="primary-btn" onclick="startCrop()">✂️ Crop</button>
+                <button class="secondary-btn" onclick="rotatePendingPhoto()">↻ Rotate Photo</button>
+                <button class="primary-btn" onclick="acceptScanPhoto()">✓ OK</button>
+                <button class="secondary-btn" onclick="retryScanPhoto()">↻ Retry</button>
             </div>
 
             <div id="cropEditor" class="hidden">
-                <p class="message">
-                    Adjust the red cropping lines on the photo.
-                </p>
-
-                <button class="primary-btn" onclick="saveCrop()">
-                    ✓ Save
-                </button>
-
-                <button class="secondary-btn" onclick="revertCrop()">
-                    ↶ Revert
-                </button>
+                <p class="message">Adjust the red cropping lines on the photo.</p>
+                <button class="primary-btn" onclick="saveCrop()">✓ Save</button>
+                <button class="secondary-btn" onclick="revertCrop()">↶ Revert</button>
             </div>
-
         </div>
 
         <div id="scanActions" class="hidden">
-
-            <input type="text" id="scanPDFName"
-            placeholder="Enter PDF file name">
+            <input type="text" id="scanPDFName" placeholder="Enter PDF file name">
 
             <div class="slide-create">
-                <label for="createPDFSlider">
-                    Slide to create PDF →
-                </label>
-
-                <input type="range" id="createPDFSlider"
-                min="0" max="100" value="0" step="1">
-
-                <p class="slide-hint">
-                    Slide completely to the right to create your PDF.
-                </p>
+                <label for="createPDFSlider">Slide to create PDF →</label>
+                <input type="range" id="createPDFSlider" min="0" max="100" value="0" step="1">
+                <p class="slide-hint">Slide completely to the right to create your PDF.</p>
             </div>
-
         </div>
 
         <p class="message" id="scanMessage"></p>
     </section>
 
-    <!-- PRIVACY POLICY -->
     <section class="workspace" id="privacy">
         <h2>🔒 SnapPDF Privacy Policy</h2>
-
-        <p class="description">
-            Last updated: 27 November 2026
-        </p>
+        <p class="description">Last updated: 27 November 2026</p>
 
         <div class="privacy-content">
+            <p>Welcome to SnapPDF. This policy explains how SnapPDF handles information when you use its services.</p>
 
-            <p>
-                Welcome to SnapPDF. Your privacy is important to us.
-                This Privacy Policy explains how SnapPDF handles information
-                when you use its PDF tools.
-            </p>
+            <h3>1. Account Information</h3>
+            <p>When you sign in using Google or X, Firebase Authentication processes account information such as your provider account identifier, display name and email address when supplied by the provider.</p>
 
-            <h3>1. Information We Collect</h3>
+            <h3>2. PDF Processing</h3>
+            <p>PDF tools process selected documents locally in your browser. Generated PDFs are downloaded to your device as before.</p>
 
-            <p>
-                SnapPDF does not currently require users to create an account
-                or provide personal information to use its PDF tools.
-            </p>
+            <h3>3. Optional Cloud Storage</h3>
+            <p>When you are signed in, generated PDF files may be uploaded to Firebase Storage under your account. Associated file information may be saved in Firebase Firestore. Guests can continue using local downloads without signing in.</p>
 
-            <p>
-                We do not intentionally collect users' names, email addresses,
-                passwords or payment information through the current website.
-            </p>
-
-            <h3>2. How Your Files Are Processed</h3>
-
-            <p>
-                SnapPDF uses browser-based processing for its PDF tools.
-                Selected PDF files and images are processed on your device
-                using JavaScript libraries and browser features.
-            </p>
-
-            <p>
-                The current website does not contain functionality that uploads
-                your selected PDF documents or scanned photos to a SnapPDF server.
-            </p>
-
-            <p>
-                Your files are not intentionally stored by SnapPDF.
-                Downloaded files are saved through your browser.
-            </p>
-
-            <h3>3. Camera and Photo Access</h3>
-
-            <p>
-                The Scan Document feature allows users to select or capture
-                photos using their device's camera interface.
-                Camera access is controlled by your browser and device.
-            </p>
-
-            <p>
-                Captured photos are processed locally in the browser to create
-                PDF documents.
-            </p>
-
-            <h3>4. Cookies and Local Storage</h3>
-
-            <p>
-                SnapPDF currently uses browser local storage to remember
-                your selected light or dark theme.
-            </p>
-
-            <p>
-                The current website does not intentionally use advertising
-                cookies or analytics tracking scripts.
-            </p>
+            <h3>4. Camera and Photos</h3>
+            <p>The Scan Document feature uses your device's camera or image picker. Photos are processed in your browser to create PDFs.</p>
 
             <h3>5. Third-Party Services</h3>
-
-            <p>
-                SnapPDF loads PDF-Lib and Cropper.js from third-party content
-                delivery networks (CDNs).
-            </p>
-
-            <p>
-                These providers may receive technical information, such as
-                your IP address and browser details, when your browser requests
-                their resources. Their own privacy policies apply to those
-                requests.
-            </p>
+            <p>SnapPDF uses Firebase Authentication, Firestore and Storage, along with PDF-Lib and Cropper.js. These services may process technical information according to their own policies.</p>
 
             <h3>6. Data Security</h3>
+            <p>Firebase security rules are used to restrict access to account data and files. No online service can guarantee absolute security.</p>
 
-            <p>
-                We recommend using an updated browser and keeping your device
-                secure. No online service or device can guarantee absolute
-                security.
-            </p>
+            <h3>7. Data Deletion</h3>
+            <p>Users who want account or cloud-file deletion should contact the website owner. Account deletion should include removal of related cloud files and account records.</p>
 
-            <h3>7. Children's Privacy</h3>
+            <h3>8. Cookies and Local Storage</h3>
+            <p>SnapPDF uses browser local storage to remember your theme preference. Firebase may use browser storage to maintain authentication state.</p>
 
-            <p>
-                SnapPDF does not currently require account registration or
-                intentionally collect personal information from children
-                through its PDF tools.
-            </p>
+            <h3>9. Changes</h3>
+            <p>This policy may be updated when SnapPDF introduces new features or services.</p>
 
-            <h3>8. Changes to This Policy</h3>
-
-            <p>
-                This Privacy Policy may be updated when SnapPDF introduces
-                new features or services. The latest version will be available
-                on this page.
-            </p>
-
-            <h3>9. Advertisements and Payments</h3>
-
-            <p>
-                SnapPDF does not currently provide an advertising or paid
-                subscription system. If advertisements or payment services
-                are introduced in the future, this policy will be updated
-                to explain the relevant data practices.
-            </p>
-
-            <h3>10. Contact Us</h3>
-
-            <p>
-                For questions about this Privacy Policy, contact the website
-                owner through the
+            <h3>10. Contact</h3>
+            <p>Contact the website owner through the
                 <a href="https://github.com/arthvits-hub/SnapPDF"
-                   target="_blank" rel="noopener noreferrer">
-                    SnapPDF GitHub repository
-                </a>.
+                target="_blank" rel="noopener noreferrer">SnapPDF GitHub repository</a>.
             </p>
-
         </div>
 
         <button class="secondary-btn"
-            onclick="document.getElementById('privacy').classList.remove('active'); window.scrollTo({top:0,behavior:'smooth'});">
+        onclick="document.getElementById('privacy').classList.remove('active'); window.scrollTo({top:0,behavior:'smooth'});">
             ← Back to SnapPDF
         </button>
     </section>
@@ -822,20 +668,14 @@ footer strong {
     <strong>© 2026 SnapPDF.</strong>
     All rights reserved.
     <br>
-
     <a href="#privacy" onclick="openTool('privacy')"
-       style="color:var(--primary);text-decoration:none;">
-        Privacy Policy
-    </a>
-
+    style="color:var(--primary);text-decoration:none;">Privacy Policy</a>
     <br>
     <strong>Created by- Arthvit Singh</strong>
 </footer>
 
 <script>
-/* =========================
-   COMMON FUNCTIONS
-========================= */
+/* COMMON FUNCTIONS */
 
 const IS_PHONE_OR_TABLET = (() => {
     const userAgent = navigator.userAgent || "";
@@ -854,9 +694,7 @@ if (!IS_PHONE_OR_TABLET) {
 }
 
 function openTool(tool) {
-    if (tool === "scan" && !IS_PHONE_OR_TABLET) {
-        return;
-    }
+    if (tool === "scan" && !IS_PHONE_OR_TABLET) return;
 
     document.querySelectorAll(".workspace").forEach(section => {
         section.classList.remove("active");
@@ -902,9 +740,7 @@ async function downloadPDF(blob, defaultName) {
         suggestedName
     );
 
-    if (enteredName === null) {
-        return false;
-    }
+    if (enteredName === null) return false;
 
     const cleanName = safeFileName(enteredName);
 
@@ -913,6 +749,15 @@ async function downloadPDF(blob, defaultName) {
         : cleanName + ".pdf";
 
     downloadBlob(blob, finalName);
+
+    // Optional cloud upload for signed-in users.
+    if (window.savePDFToCloud) {
+        window.savePDFToCloud(blob, finalName).catch(error => {
+            console.error("Cloud upload failed:", error);
+            window.setCloudStatus("Download complete; cloud upload failed.");
+        });
+    }
+
     return true;
 }
 
@@ -924,19 +769,14 @@ function checkPDFLibrary() {
     return true;
 }
 
-/* =========================
-   THEME
-========================= */
+/* THEME */
 
 function toggleTheme() {
     document.body.classList.toggle("dark");
 
     const dark = document.body.classList.contains("dark");
 
-    localStorage.setItem(
-        "snappdf-theme",
-        dark ? "dark" : "light"
-    );
+    localStorage.setItem("snappdf-theme", dark ? "dark" : "light");
 
     document.getElementById("themeBtn").textContent =
         dark ? "☀️ Theme" : "🌙 Theme";
@@ -947,23 +787,20 @@ if (localStorage.getItem("snappdf-theme") === "dark") {
     document.getElementById("themeBtn").textContent = "☀️ Theme";
 }
 
-/* =========================
-   MERGE PDF
-========================= */
+/* MERGE PDF */
 
 document.getElementById("mergeFiles").addEventListener("change", function() {
     const files = Array.from(this.files);
 
     document.getElementById("mergeList").textContent =
-        files.map((file, index) =>
-            `${index + 1}. ${file.name}`
-        ).join("\n");
+        files.map((file, index) => `${index + 1}. ${file.name}`).join("\n");
 
-    if (files.length < 2 || files.length > 5) {
-        setMessage("mergeMessage", "Please select between 2 and 5 PDF files.");
-    } else {
-        setMessage("mergeMessage", files.length + " PDF files selected.");
-    }
+    setMessage(
+        "mergeMessage",
+        files.length < 2 || files.length > 5
+            ? "Please select between 2 and 5 PDF files."
+            : files.length + " PDF files selected."
+    );
 });
 
 async function mergePDFs() {
@@ -984,11 +821,7 @@ async function mergePDFs() {
         for (const file of files) {
             const bytes = await file.arrayBuffer();
             const pdf = await PDFLib.PDFDocument.load(bytes);
-            const pages = await mergedPdf.copyPages(
-                pdf,
-                pdf.getPageIndices()
-            );
-
+            const pages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
             pages.forEach(page => mergedPdf.addPage(page));
         }
 
@@ -999,10 +832,7 @@ async function mergePDFs() {
             "SnapPDF-Merged.pdf"
         );
 
-        setMessage(
-            "mergeMessage",
-            saved ? "PDF files merged successfully!" : "Saving cancelled."
-        );
+        setMessage("mergeMessage", saved ? "PDF files merged successfully!" : "Saving cancelled.");
 
     } catch(error) {
         console.error(error);
@@ -1010,9 +840,7 @@ async function mergePDFs() {
     }
 }
 
-/* =========================
-   SPLIT PDF
-========================= */
+/* SPLIT PDF */
 
 async function splitPDF() {
     if (!checkPDFLibrary()) return;
@@ -1038,10 +866,7 @@ async function splitPDF() {
         const totalPages = original.getPageCount();
 
         if (count > totalPages) {
-            setMessage(
-                "splitMessage",
-                `This PDF contains only ${totalPages} pages. Please enter a smaller number.`
-            );
+            setMessage("splitMessage", `This PDF contains only ${totalPages} pages. Please enter a smaller number.`);
             return;
         }
 
@@ -1052,7 +877,6 @@ async function splitPDF() {
         for (let i = 0; i < count; i++) {
             const newPdf = await PDFLib.PDFDocument.create();
             const [page] = await newPdf.copyPages(original, [i]);
-
             newPdf.addPage(page);
 
             const output = await newPdf.save();
@@ -1063,22 +887,15 @@ async function splitPDF() {
             );
 
             if (!saved) {
-                setMessage(
-                    "splitMessage",
-                    `${savedCount} page(s) saved. Saving cancelled.`
-                );
+                setMessage("splitMessage", `${savedCount} page(s) saved. Saving cancelled.`);
                 return;
             }
 
             savedCount++;
-
             await new Promise(resolve => setTimeout(resolve, 350));
         }
 
-        setMessage(
-            "splitMessage",
-            `${savedCount} separate PDF files have been prepared. Check your Downloads folder.`
-        );
+        setMessage("splitMessage", `${savedCount} separate PDF files have been prepared. Check your Downloads folder.`);
 
     } catch(error) {
         console.error(error);
@@ -1086,9 +903,7 @@ async function splitPDF() {
     }
 }
 
-/* =========================
-   ROTATE PDF
-========================= */
+/* ROTATE PDF */
 
 async function rotatePDF() {
     if (!checkPDFLibrary()) return;
@@ -1118,10 +933,7 @@ async function rotatePDF() {
             "SnapPDF-Rotated.pdf"
         );
 
-        setMessage(
-            "rotateMessage",
-            saved ? "PDF rotated successfully!" : "Saving cancelled."
-        );
+        setMessage("rotateMessage", saved ? "PDF rotated successfully!" : "Saving cancelled.");
 
     } catch(error) {
         console.error(error);
@@ -1129,17 +941,13 @@ async function rotatePDF() {
     }
 }
 
-/* =========================
-   JPG TO PDF
-========================= */
+/* JPG TO PDF */
 
 document.getElementById("jpgFiles").addEventListener("change", function() {
     const files = Array.from(this.files);
 
     document.getElementById("jpgList").textContent =
-        files.map((file, index) =>
-            `${index + 1}. ${file.name}`
-        ).join("\n");
+        files.map((file, index) => `${index + 1}. ${file.name}`).join("\n");
 
     setMessage("jpgMessage", files.length + " image(s) selected.");
 });
@@ -1174,10 +982,7 @@ async function imagesToPDF() {
             const page = pdf.addPage([image.width, image.height]);
 
             page.drawImage(image, {
-                x:0,
-                y:0,
-                width:image.width,
-                height:image.height
+                x:0, y:0, width:image.width, height:image.height
             });
         }
 
@@ -1198,10 +1003,7 @@ async function imagesToPDF() {
             defaultName
         );
 
-        setMessage(
-            "jpgMessage",
-            saved ? "Your PDF has been created successfully!" : "Saving cancelled."
-        );
+        setMessage("jpgMessage", saved ? "Your PDF has been created successfully!" : "Saving cancelled.");
 
     } catch(error) {
         console.error(error);
@@ -1209,9 +1011,7 @@ async function imagesToPDF() {
     }
 }
 
-/* =========================
-   SCAN DOCUMENT
-========================= */
+/* SCAN DOCUMENT */
 
 let scannedPhotos = [];
 let pendingPhoto = null;
@@ -1240,7 +1040,6 @@ function clearPreviewURL() {
 
 function showPendingPhoto(file) {
     clearPreviewURL();
-
     previewObjectURL = URL.createObjectURL(file);
     scanPreview.src = previewObjectURL;
 }
@@ -1251,8 +1050,6 @@ function destroyCropper() {
         cropper = null;
     }
 }
-
-/* ROTATE CURRENT PHOTO 90 DEGREES CLOCKWISE */
 
 async function rotatePendingPhoto() {
     if (!pendingPhoto) return;
@@ -1278,34 +1075,19 @@ async function rotatePendingPhoto() {
         const context = canvas.getContext("2d");
         context.translate(canvas.width / 2, canvas.height / 2);
         context.rotate(Math.PI / 2);
-        context.drawImage(
-            image,
-            -image.naturalWidth / 2,
-            -image.naturalHeight / 2
-        );
+        context.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2);
 
-        const blob = await new Promise(resolve => {
-            canvas.toBlob(resolve, "image/jpeg", 0.92);
-        });
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
 
-        if (!blob) {
-            throw new Error("Could not rotate photo");
-        }
+        if (!blob) throw new Error("Could not rotate photo");
 
-        const rotatedFile = new File(
-            [blob],
-            "SnapPDF-Rotated-Photo.jpg",
-            {type:"image/jpeg"}
-        );
+        const rotatedFile = new File([blob], "SnapPDF-Rotated-Photo.jpg", {type:"image/jpeg"});
 
         pendingPhoto = rotatedFile;
         originalPendingPhoto = rotatedFile;
         showPendingPhoto(rotatedFile);
 
-        setMessage(
-            "scanMessage",
-            "Photo rotated 90° clockwise. You can rotate it again, crop it, or press OK."
-        );
+        setMessage("scanMessage", "Photo rotated 90° clockwise. You can rotate it again, crop it, or press OK.");
 
     } catch(error) {
         console.error(error);
@@ -1316,15 +1098,10 @@ async function rotatePendingPhoto() {
 }
 
 function openScanner() {
-    if (!IS_PHONE_OR_TABLET) {
-        return;
-    }
+    if (!IS_PHONE_OR_TABLET) return;
 
     if (scannedPhotos.length >= MAX_SCANS) {
-        setMessage(
-            "scanMessage",
-            "Maximum 100 photos reached. You cannot take another photo."
-        );
+        setMessage("scanMessage", "Maximum 100 photos reached. You cannot take another photo.");
         return;
     }
 
@@ -1336,7 +1113,6 @@ function openScanner() {
 
 cameraInput.addEventListener("change", function() {
     const file = this.files[0];
-
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
@@ -1353,28 +1129,17 @@ cameraInput.addEventListener("change", function() {
 
     scanReview.classList.remove("hidden");
     startScanBtn.classList.add("hidden");
-
     cropEditor.classList.add("hidden");
     normalScanButtons.classList.remove("hidden");
 
-    setMessage(
-        "scanMessage",
-        "Photo captured. You can crop, accept or retry this photo."
-    );
+    setMessage("scanMessage", "Photo captured. You can crop, accept or retry this photo.");
 });
-
-/* =========================
-   CROP ON THE SAME PHOTO
-========================= */
 
 function startCrop() {
     if (!pendingPhoto) return;
 
     if (typeof Cropper === "undefined") {
-        setMessage(
-            "scanMessage",
-            "Crop feature could not load. Please check your internet connection."
-        );
+        setMessage("scanMessage", "Crop feature could not load. Please check your internet connection.");
         return;
     }
 
@@ -1399,13 +1164,8 @@ function startCrop() {
         background:false
     });
 
-    setMessage(
-        "scanMessage",
-        "Adjust the red cropping lines directly on your photo. Press Save or Revert."
-    );
+    setMessage("scanMessage", "Adjust the red cropping lines directly on your photo. Press Save or Revert.");
 }
-
-/* SAVE CROP */
 
 async function saveCrop() {
     if (!cropper || !pendingPhoto) {
@@ -1428,33 +1188,23 @@ async function saveCrop() {
             return;
         }
 
-        const blob = await new Promise(resolve => {
-            canvas.toBlob(resolve, "image/jpeg", 0.92);
-        });
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
 
         if (!blob) {
             setMessage("scanMessage", "Could not save the cropped image.");
             return;
         }
 
-        const croppedFile = new File(
-            [blob],
-            "SnapPDF-Cropped-Photo.jpg",
-            {type:"image/jpeg"}
-        );
+        const croppedFile = new File([blob], "SnapPDF-Cropped-Photo.jpg", {type:"image/jpeg"});
 
         destroyCropper();
-
         pendingPhoto = croppedFile;
         showPendingPhoto(croppedFile);
 
         cropEditor.classList.add("hidden");
         normalScanButtons.classList.remove("hidden");
 
-        setMessage(
-            "scanMessage",
-            "Cropped image saved. Press OK to accept this photo."
-        );
+        setMessage("scanMessage", "Cropped image saved. Press OK to accept this photo.");
 
     } catch(error) {
         console.error(error);
@@ -1462,33 +1212,21 @@ async function saveCrop() {
     }
 }
 
-/* REVERT CROP */
-
 function revertCrop() {
     destroyCropper();
-
     pendingPhoto = originalPendingPhoto;
-
     showPendingPhoto(originalPendingPhoto);
 
     cropEditor.classList.add("hidden");
     normalScanButtons.classList.remove("hidden");
 
-    setMessage(
-        "scanMessage",
-        "Original photo restored. You can crop it again or press OK."
-    );
+    setMessage("scanMessage", "Original photo restored. You can crop it again or press OK.");
 }
-
-/* =========================
-   ACCEPT PHOTO
-========================= */
 
 function acceptScanPhoto() {
     if (!pendingPhoto) return;
 
     destroyCropper();
-
     scannedPhotos.push(pendingPhoto);
 
     pendingPhoto = null;
@@ -1506,35 +1244,21 @@ function acceptScanPhoto() {
     }
 
     if (scannedPhotos.length >= MAX_SCANS) {
-        setMessage(
-            "scanMessage",
-            "100 photos accepted. You can now slide to create your PDF. No more photos can be added."
-        );
-
+        setMessage("scanMessage", "100 photos accepted. You can now slide to create your PDF. No more photos can be added.");
         startScanBtn.classList.add("hidden");
         return;
     }
 
-    setMessage(
-        "scanMessage",
-        `Photo accepted. ${scannedPhotos.length} photo(s) ready. Opening camera...`
-    );
+    setMessage("scanMessage", `Photo accepted. ${scannedPhotos.length} photo(s) ready. Opening camera...`);
 
     startScanBtn.classList.remove("hidden");
 
     setTimeout(() => {
-        if (
-            scannedPhotos.length < MAX_SCANS &&
-            !isCreatingScannedPDF
-        ) {
+        if (scannedPhotos.length < MAX_SCANS && !isCreatingScannedPDF) {
             openScanner();
         }
     }, 500);
 }
-
-/* =========================
-   RETRY PHOTO
-========================= */
 
 function retryScanPhoto() {
     destroyCropper();
@@ -1548,20 +1272,11 @@ function retryScanPhoto() {
     scanReview.classList.add("hidden");
     cropEditor.classList.add("hidden");
     normalScanButtons.classList.remove("hidden");
-
     startScanBtn.classList.remove("hidden");
 
-    setMessage(
-        "scanMessage",
-        "Photo discarded. Opening camera again..."
-    );
-
+    setMessage("scanMessage", "Photo discarded. Opening camera again...");
     setTimeout(openScanner, 300);
 }
-
-/* =========================
-   IMAGE CONVERSION
-========================= */
 
 async function convertImageToJpeg(file) {
     return new Promise((resolve, reject) => {
@@ -1581,7 +1296,6 @@ async function convertImageToJpeg(file) {
 
                 canvas.toBlob(blob => {
                     URL.revokeObjectURL(url);
-
                     if (blob) resolve(blob);
                     else reject(new Error("Image conversion failed"));
                 }, "image/jpeg", 0.85);
@@ -1601,10 +1315,6 @@ async function convertImageToJpeg(file) {
     });
 }
 
-/* =========================
-   SLIDE TO CREATE PDF
-========================= */
-
 createPDFSlider.addEventListener("input", function() {
     if (Number(this.value) >= 100) {
         this.value = 0;
@@ -1612,18 +1322,11 @@ createPDFSlider.addEventListener("input", function() {
     }
 });
 
-/* =========================
-   CREATE SCANNED PDF
-========================= */
-
 async function createScannedPDF() {
     if (!checkPDFLibrary()) return;
 
     if (scannedPhotos.length < 2) {
-        setMessage(
-            "scanMessage",
-            "Please accept at least 2 photos before creating a PDF."
-        );
+        setMessage("scanMessage", "Please accept at least 2 photos before creating a PDF.");
         return;
     }
 
@@ -1641,10 +1344,7 @@ async function createScannedPDF() {
             let image;
             let bytes = await file.arrayBuffer();
 
-            if (
-                file.type === "image/jpeg" ||
-                file.type === "image/jpg"
-            ) {
+            if (file.type === "image/jpeg" || file.type === "image/jpg") {
                 image = await pdf.embedJpg(bytes);
             } else if (file.type === "image/png") {
                 image = await pdf.embedPng(bytes);
@@ -1657,11 +1357,7 @@ async function createScannedPDF() {
             const maxWidth = 595;
             const maxHeight = 842;
 
-            const scale = Math.min(
-                maxWidth / image.width,
-                maxHeight / image.height,
-                1
-            );
+            const scale = Math.min(maxWidth / image.width, maxHeight / image.height, 1);
 
             const width = image.width * scale;
             const height = image.height * scale;
@@ -1679,7 +1375,6 @@ async function createScannedPDF() {
         const output = await pdf.save();
 
         const enteredName = document.getElementById("scanPDFName").value.trim();
-
         const defaultName = enteredName
             ? safeFileName(enteredName) + ".pdf"
             : "SnapPDF-Scanned-Document.pdf";
@@ -1690,10 +1385,7 @@ async function createScannedPDF() {
         );
 
         if (saved) {
-            setMessage(
-                "scanMessage",
-                "Your scanned PDF has been created successfully!"
-            );
+            setMessage("scanMessage", "Your scanned PDF has been created successfully!");
 
             scannedPhotos = [];
             pendingPhoto = null;
@@ -1701,27 +1393,18 @@ async function createScannedPDF() {
 
             scanActions.classList.add("hidden");
             scanReview.classList.add("hidden");
-
             startScanBtn.classList.remove("hidden");
 
             document.getElementById("scanPDFName").value = "";
             createPDFSlider.value = 0;
 
         } else {
-            setMessage(
-                "scanMessage",
-                "Saving cancelled. Your scanned photos are still available."
-            );
+            setMessage("scanMessage", "Saving cancelled. Your scanned photos are still available.");
         }
 
     } catch(error) {
         console.error(error);
-
-        setMessage(
-            "scanMessage",
-            "Unable to create PDF. Please try again."
-        );
-
+        setMessage("scanMessage", "Unable to create PDF. Please try again.");
     } finally {
         isCreatingScannedPDF = false;
 
@@ -1730,10 +1413,182 @@ async function createScannedPDF() {
         }
     }
 }
+</script>
 
-/* =========================
-   END
-========================= */
+<!-- FIREBASE AUTHENTICATION AND CLOUD STORAGE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
+import {
+    getAuth,
+    GoogleAuthProvider,
+    TwitterAuthProvider,
+    signInWithPopup,
+    signOut,
+    onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+    getFirestore,
+    doc,
+    setDoc,
+    serverTimestamp,
+    collection,
+    addDoc
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+import {
+    getStorage,
+    ref,
+    uploadBytes
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
+
+/*
+  IMPORTANT:
+  Replace the following values with your Firebase Web App configuration.
+*/
+
+const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
+    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+    appId: "YOUR_APP_ID"
+};
+
+const firebaseConfigured =
+    firebaseConfig.apiKey !== "YOUR_API_KEY" &&
+    firebaseConfig.projectId !== "YOUR_PROJECT_ID" &&
+    firebaseConfig.appId !== "YOUR_APP_ID";
+
+const statusElement = document.getElementById("authStatus");
+const googleButton = document.getElementById("googleLoginBtn");
+const xButton = document.getElementById("xLoginBtn");
+const logoutButton = document.getElementById("logoutBtn");
+
+let auth = null;
+let db = null;
+let storage = null;
+
+function setCloudStatus(message) {
+    statusElement.textContent = message;
+}
+
+window.setCloudStatus = setCloudStatus;
+
+if (!firebaseConfigured) {
+    setCloudStatus("Firebase setup required");
+    googleButton.disabled = true;
+    xButton.disabled = true;
+    googleButton.title = "Add your Firebase configuration first.";
+    xButton.title = "Add your Firebase configuration first.";
+} else {
+    try {
+        const app = initializeApp(firebaseConfig);
+
+        auth = getAuth(app);
+        db = getFirestore(app);
+        storage = getStorage(app);
+
+        window.signInWithGoogle = async function() {
+            try {
+                const provider = new GoogleAuthProvider();
+                await signInWithPopup(auth, provider);
+            } catch(error) {
+                console.error(error);
+                alert("Google login failed: " + error.message);
+            }
+        };
+
+        window.signInWithX = async function() {
+            try {
+                const provider = new TwitterAuthProvider();
+                await signInWithPopup(auth, provider);
+            } catch(error) {
+                console.error(error);
+                alert("X login failed: " + error.message);
+            }
+        };
+
+        window.signOutUser = async function() {
+            try {
+                await signOut(auth);
+            } catch(error) {
+                console.error(error);
+                alert("Logout failed: " + error.message);
+            }
+        };
+
+        onAuthStateChanged(auth, async user => {
+            if (user) {
+                googleButton.classList.add("hidden");
+                xButton.classList.add("hidden");
+                logoutButton.classList.remove("hidden");
+
+                const displayName = user.displayName || user.email || "SnapPDF user";
+                setCloudStatus("Signed in: " + displayName);
+
+                try {
+                    await setDoc(doc(db, "users", user.uid), {
+                        uid: user.uid,
+                        displayName: user.displayName || "",
+                        email: user.email || "",
+                        photoURL: user.photoURL || "",
+                        provider: user.providerData[0]?.providerId || "unknown",
+                        lastLogin: serverTimestamp()
+                    }, {merge:true});
+                } catch(error) {
+                    console.error("Could not save user profile:", error);
+                    setCloudStatus("Signed in; profile sync failed");
+                }
+            } else {
+                googleButton.classList.remove("hidden");
+                xButton.classList.remove("hidden");
+                logoutButton.classList.add("hidden");
+                setCloudStatus("Guest mode");
+            }
+        });
+
+        /*
+          Upload generated PDFs for signed-in users.
+          Guests continue to download files locally.
+        */
+
+        window.savePDFToCloud = async function(blob, fileName) {
+            const user = auth.currentUser;
+
+            if (!user) return;
+
+            const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, "-");
+            const uniqueName = Date.now() + "-" + safeName;
+            const filePath = "users/" + user.uid + "/pdfs/" + uniqueName;
+
+            setCloudStatus("Uploading PDF...");
+
+            const fileRef = ref(storage, filePath);
+
+            await uploadBytes(fileRef, blob, {
+                contentType:"application/pdf"
+            });
+
+            await addDoc(collection(db, "users", user.uid, "pdfs"), {
+                fileName: safeName,
+                storagePath: filePath,
+                size: blob.size,
+                createdAt: serverTimestamp()
+            });
+
+            setCloudStatus("Signed in: PDF saved to cloud");
+        };
+
+    } catch(error) {
+        console.error("Firebase initialization error:", error);
+        setCloudStatus("Firebase initialization failed");
+        googleButton.disabled = true;
+        xButton.disabled = true;
+    }
+}
 </script>
 
 </body>
