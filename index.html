@@ -17,14 +17,14 @@
 
 <style>
 :root {
-    --bg:#10131e;
-    --card:#1a2030;
-    --text:#f3f5ff;
-    --muted:#a6aec2;
-    --primary:#8b80ff;
-    --primary-hover:#7165ed;
-    --border:#30394d;
-    --input:#222a3d;
+    --bg:#f4f7fb;
+    --card:#ffffff;
+    --text:#202638;
+    --muted:#667085;
+    --primary:#8B0000;
+    --primary-hover:#6F0000;
+    --border:#e1e6ef;
+    --input:#ffffff;
     --shadow:0 8px 25px rgba(20,30,60,0.06);
 }
 
@@ -1321,6 +1321,11 @@ function toggleTheme() {
 
     document.getElementById("themeBtn").textContent =
         dark ? "☀️ Theme" : "🌙 Theme";
+
+    document.querySelector('meta[name="theme-color"]').setAttribute(
+        "content",
+        dark ? "#10131e" : "#8B0000"
+    );
 }
 
 if (localStorage.getItem("snappdf-theme") === "dark") {
@@ -1328,6 +1333,7 @@ if (localStorage.getItem("snappdf-theme") === "dark") {
     document.body.classList.add("dark");
 
     document.getElementById("themeBtn").textContent = "☀️ Theme";
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", "#10131e");
 }
 
 /* MERGE PDF */
