@@ -569,10 +569,13 @@ footer strong {
 }
 
 
-/* SNAPPDF OPENING INTRO ANIMATION */
+/* SNAPPDF OPENING INTRO ANIMATION - CROSS-BROWSER */
 #introOverlay {
     position:fixed;
-    inset:0;
+    top:0;
+    right:0;
+    bottom:0;
+    left:0;
     z-index:10000;
     display:flex;
     align-items:center;
@@ -584,22 +587,23 @@ footer strong {
     position:relative;
     flex:0 0 auto;
     white-space:nowrap;
+    font-size:64px;
     font-size:clamp(38px, 7vw, 64px);
     line-height:1;
     font-weight:800;
     letter-spacing:-2px;
     color:var(--text);
-    will-change:transform, opacity;
+    -webkit-transform:translate3d(0,0,0);
+    transform:translate3d(0,0,0);
+    -webkit-transform-origin:center center;
+    transform-origin:center center;
+    will-change:transform;
 }
 #introLogo span {
     color:var(--primary);
 }
-body.intro-running .logo {
+body.intro-running header .logo {
     visibility:hidden;
-}
-@media(prefers-reduced-motion:reduce) {
-    #introOverlay { display:none !important; }
-    body.intro-running .logo { visibility:visible; }
 }
 
 </style>
@@ -2399,53 +2403,107 @@ document.addEventListener("keydown", event => {
 
 
 <script>
-/* SNAPPDF OPENING INTRO: HOLD CENTER WORDMARK, THEN MOVE TO HEADER LOGO */
+/* SNAPPDF OPENING INTRO - WORKS WITH OR WITHOUT THE WEB ANIMATIONS API */
 (function runSnapPDFIntro() {
-    const overlay = document.getElementById("introOverlay");
-    const animatedLogo = document.getElementById("introLogo");
-    const originalLogo = document.querySelector("header .logo");
+    var overlay = document.getElementById("introOverlay");
+    var animatedLogo = document.getElementById("introLogo");
+    var originalLogo = document.querySelector("header .logo");
+    var holdTime = 3000;
+    var moveTime = 1600;
+    var fallbackTimer = null;
 
     function finishIntro() {
-        if (overlay) overlay.remove();
+        if (fallbackTimer !== null) {
+            window.clearTimeout(fallbackTimer);
+            fallbackTimer = null;
+        }
+        if (overlay && overlay.parentNode) {
+            overlay.parentNode.removeChild(overlay);
+        }
         document.body.classList.remove("intro-running");
-        if (originalLogo) originalLogo.style.visibility = "visible";
+        if (originalLogo) {
+            originalLogo.style.visibility = "visible";
+        }
     }
 
-    if (!overlay || !animatedLogo || !originalLogo ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!overlay || !animatedLogo || !originalLogo) {
         finishIntro();
         return;
     }
 
-    const start = () => {
-        const target = originalLogo.getBoundingClientRect();
-        const targetX = target.left + target.width / 2 - window.innerWidth / 2;
-        const targetY = target.top + target.height / 2 - window.innerHeight / 2;
-        const scale = Math.min(target.width / animatedLogo.getBoundingClientRect().width, 1);
+    function moveLogo() {
+        if (!overlay || !animatedLogo || !originalLogo) {
+            finishIntro();
+            return;
+        }
 
-        const animation = animatedLogo.animate([
-            {
-                transform: "translate(0, 0) scale(1)",
-                opacity: 1
-            },
-            {
-                transform: "translate(" + targetX + "px, " + targetY + "px) scale(" + scale + ")",
-                opacity: 1
+        /* Measure the real header logo after the page has laid out. */
+        var targetRect = originalLogo.getBoundingClientRect();
+        var logoRect = animatedLogo.getBoundingClientRect();
+
+        if (!targetRect.width || !targetRect.height || !logoRect.width || !logoRect.height) {
+            finishIntro();
+            return;
+        }
+
+        var targetX = targetRect.left + targetRect.width / 2 - window.innerWidth / 2;
+        var targetY = targetRect.top + targetRect.height / 2 - window.innerHeight / 2;
+        var scale = Math.min(targetRect.width / logoRect.width, 1);
+        var finalTransform = "translate3d(" + targetX + "px," + targetY + "px,0) scale(" + scale + ")";
+
+        /* Preferred path: Web Animations API. */
+        if (typeof animatedLogo.animate === "function") {
+            try {
+                var animation = animatedLogo.animate([
+                    { transform: "translate3d(0,0,0) scale(1)" },
+                    { transform: finalTransform }
+                ], {
+                    duration: moveTime,
+                    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                    fill: "forwards"
+                });
+                animation.onfinish = finishIntro;
+                animation.oncancel = finishIntro;
+                fallbackTimer = window.setTimeout(finishIntro, moveTime + 700);
+                return;
+            } catch (e) {
+                /* Continue with CSS transition fallback below. */
             }
-        ], {
-            duration: 1600,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-            fill: "forwards"
+        }
+
+        /* Fallback for browsers without Web Animations API support. */
+        animatedLogo.style.transition = "none";
+        animatedLogo.style.transform = "translate3d(0,0,0) scale(1)";
+
+        window.requestAnimationFrame(function () {
+            window.requestAnimationFrame(function () {
+                animatedLogo.style.webkitTransition = "-webkit-transform " + moveTime + "ms cubic-bezier(0.22, 1, 0.36, 1)";
+                animatedLogo.style.transition = "transform " + moveTime + "ms cubic-bezier(0.22, 1, 0.36, 1)";
+                animatedLogo.style.webkitTransform = finalTransform;
+                animatedLogo.style.transform = finalTransform;
+            });
         });
 
-        animation.onfinish = finishIntro;
-        animation.oncancel = finishIntro;
-    };
+        fallbackTimer = window.setTimeout(finishIntro, moveTime + 250);
+    }
 
-    // Keep SnapPDF centered for 3 seconds, then move it to the header logo position.
-    window.setTimeout(() => {
-        requestAnimationFrame(() => requestAnimationFrame(start));
-    }, 3000);
+    /* Keep the wordmark centred and visible for exactly 3 seconds first. */
+    window.setTimeout(function () {
+        /* Allow fonts and layout to settle before measuring the header. */
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(function () {
+                window.requestAnimationFrame(function () {
+                    window.requestAnimationFrame(moveLogo);
+                });
+            }, function () {
+                window.requestAnimationFrame(moveLogo);
+            });
+        } else {
+            window.requestAnimationFrame(function () {
+                window.requestAnimationFrame(moveLogo);
+            });
+        }
+    }, holdTime);
 })();
 </script>
 
