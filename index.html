@@ -570,6 +570,7 @@ footer strong {
 
 
 /* SNAPPDF OPENING INTRO ANIMATION - CROSS-BROWSER */
+
 #introOverlay {
     position:fixed;
     top:0;
@@ -583,6 +584,7 @@ footer strong {
     overflow:hidden;
     background:var(--bg);
 }
+
 #introLogo {
     position:relative;
     flex:0 0 auto;
@@ -599,9 +601,98 @@ footer strong {
     transform-origin:center center;
     will-change:transform;
 }
-#introLogo span {
+
+/* LETTER DROP ANIMATION */
+
+#introLogo .drop-letter {
+    display:inline-block;
+    color:var(--text);
+    opacity:0;
+    animation:introLetterDrop 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    -webkit-animation:introLetterDrop 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+#introLogo .drop-letter.purple {
     color:var(--primary);
 }
+
+#introLogo .drop-letter:nth-child(1) {
+    animation-delay:0ms;
+    -webkit-animation-delay:0ms;
+}
+
+#introLogo .drop-letter:nth-child(2) {
+    animation-delay:90ms;
+    -webkit-animation-delay:90ms;
+}
+
+#introLogo .drop-letter:nth-child(3) {
+    animation-delay:180ms;
+    -webkit-animation-delay:180ms;
+}
+
+#introLogo .drop-letter:nth-child(4) {
+    animation-delay:270ms;
+    -webkit-animation-delay:270ms;
+}
+
+#introLogo .drop-letter:nth-child(5) {
+    animation-delay:360ms;
+    -webkit-animation-delay:360ms;
+}
+
+#introLogo .drop-letter:nth-child(6) {
+    animation-delay:450ms;
+    -webkit-animation-delay:450ms;
+}
+
+#introLogo .drop-letter:nth-child(7) {
+    animation-delay:540ms;
+    -webkit-animation-delay:540ms;
+}
+
+@keyframes introLetterDrop {
+    0% {
+        opacity:0;
+        transform:translate3d(0,-120vh,0) rotate(-8deg);
+    }
+
+    65% {
+        opacity:1;
+        transform:translate3d(0,8px,0) rotate(2deg);
+    }
+
+    82% {
+        transform:translate3d(0,-5px,0) rotate(-1deg);
+    }
+
+    100% {
+        opacity:1;
+        transform:translate3d(0,0,0) rotate(0deg);
+    }
+}
+
+@-webkit-keyframes introLetterDrop {
+    0% {
+        opacity:0;
+        -webkit-transform:translate3d(0,-120vh,0) rotate(-8deg);
+    }
+
+    65% {
+        opacity:1;
+        -webkit-transform:translate3d(0,8px,0) rotate(2deg);
+    }
+
+    82% {
+        -webkit-transform:translate3d(0,-5px,0) rotate(-1deg);
+    }
+
+    100% {
+        opacity:1;
+        -webkit-transform:translate3d(0,0,0) rotate(0deg);
+    }
+}
+
 body.intro-running header .logo {
     visibility:hidden;
 }
@@ -613,7 +704,7 @@ body.intro-running header .logo {
 
 
 <div id="introOverlay" aria-hidden="true">
-    <div id="introLogo">Snap<span>PDF</span></div>
+    <div id="introLogo"><span class="drop-letter">S</span><span class="drop-letter">n</span><span class="drop-letter">a</span><span class="drop-letter">p</span><span class="drop-letter purple">P</span><span class="drop-letter purple">D</span><span class="drop-letter purple">F</span></div>
 </div>
 
 <header>
@@ -2408,7 +2499,13 @@ document.addEventListener("keydown", event => {
     var overlay = document.getElementById("introOverlay");
     var animatedLogo = document.getElementById("introLogo");
     var originalLogo = document.querySelector("header .logo");
+
+    /* Wait for all seven letters to finish dropping. */
+    var letterDropTime = 1500;
+
+    /* Keep the completed logo in the centre for 3 seconds. */
     var holdTime = 3000;
+
     var moveTime = 1600;
     var fallbackTimer = null;
 
@@ -2487,8 +2584,9 @@ document.addEventListener("keydown", event => {
         fallbackTimer = window.setTimeout(finishIntro, moveTime + 250);
     }
 
-    /* Keep the wordmark centred and visible for exactly 3 seconds first. */
+    /* Start the 3-second hold after the letter-drop animation completes. */
     window.setTimeout(function () {
+
         /* Allow fonts and layout to settle before measuring the header. */
         if (document.fonts && document.fonts.ready) {
             document.fonts.ready.then(function () {
@@ -2503,7 +2601,8 @@ document.addEventListener("keydown", event => {
                 window.requestAnimationFrame(moveLogo);
             });
         }
-    }, holdTime);
+
+    }, letterDropTime + holdTime);
 })();
 </script>
 
