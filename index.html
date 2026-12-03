@@ -568,10 +568,49 @@ footer strong {
     margin-bottom:20px;
 }
 
+
+/* SNAPPDF OPENING INTRO ANIMATION */
+#introOverlay {
+    position:fixed;
+    inset:0;
+    z-index:10000;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    background:var(--bg);
+}
+#introLogo {
+    position:relative;
+    flex:0 0 auto;
+    white-space:nowrap;
+    font-size:clamp(38px, 7vw, 64px);
+    line-height:1;
+    font-weight:800;
+    letter-spacing:-2px;
+    color:var(--text);
+    will-change:transform, opacity;
+}
+#introLogo span {
+    color:var(--primary);
+}
+body.intro-running .logo {
+    visibility:hidden;
+}
+@media(prefers-reduced-motion:reduce) {
+    #introOverlay { display:none !important; }
+    body.intro-running .logo { visibility:visible; }
+}
+
 </style>
 </head>
 
-<body>
+<body class="intro-running">
+
+
+<div id="introOverlay" aria-hidden="true">
+    <div id="introLogo">Snap<span>PDF</span></div>
+</div>
 
 <header>
     <div class="logo">Snap<span>PDF</span></div>
@@ -2356,6 +2395,58 @@ document.addEventListener("keydown", event => {
     }
 });
 
+</script>
+
+
+<script>
+/* SNAPPDF OPENING INTRO: HOLD CENTER WORDMARK, THEN MOVE TO HEADER LOGO */
+(function runSnapPDFIntro() {
+    const overlay = document.getElementById("introOverlay");
+    const animatedLogo = document.getElementById("introLogo");
+    const originalLogo = document.querySelector("header .logo");
+
+    function finishIntro() {
+        if (overlay) overlay.remove();
+        document.body.classList.remove("intro-running");
+        if (originalLogo) originalLogo.style.visibility = "visible";
+    }
+
+    if (!overlay || !animatedLogo || !originalLogo ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        finishIntro();
+        return;
+    }
+
+    const start = () => {
+        const target = originalLogo.getBoundingClientRect();
+        const targetX = target.left + target.width / 2 - window.innerWidth / 2;
+        const targetY = target.top + target.height / 2 - window.innerHeight / 2;
+        const scale = Math.min(target.width / animatedLogo.getBoundingClientRect().width, 1);
+
+        const animation = animatedLogo.animate([
+            {
+                transform: "translate(0, 0) scale(1)",
+                opacity: 1
+            },
+            {
+                transform: "translate(" + targetX + "px, " + targetY + "px) scale(" + scale + ")",
+                opacity: 1
+            }
+        ], {
+            duration: 1600,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            fill: "forwards"
+        });
+
+        animation.onfinish = finishIntro;
+        animation.oncancel = finishIntro;
+    };
+
+    // Keep SnapPDF centered for 3 seconds, then move it to the header logo position.
+    window.setTimeout(() => {
+        requestAnimationFrame(() => requestAnimationFrame(start));
+    }, 3000);
+})();
 </script>
 
 </body>
