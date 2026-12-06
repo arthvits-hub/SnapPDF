@@ -617,19 +617,6 @@ body.dark .pdf-creation-fill {
     font-weight:700;
     margin-bottom:10px;
 }
-.download-slider-area {
-    display:flex;
-    flex-direction:column;
-    align-items:flex-start;
-    margin-top:12px;
-}
-.download-slider-area label {
-    color:var(--text);
-    font-size:13px;
-    font-weight:700;
-    margin-bottom:9px;
-}
-
 @media(max-width:600px) {
     header {
         padding:14px 4%;
@@ -1664,24 +1651,11 @@ function makePdfResultPanel(key, messageId) {
         panel.className = "pdf-result hidden";
         panel.innerHTML = `
             <p class="pdf-ready-title">Your PDF is ready!</p>
-            <button type="button" class="primary-btn" id="${key}ViewPdfBtn">👁 See PDF</button>
-            <div class="download-slider-area">
-                <label>Slide to download PDF</label>
-                <div class="slide-control" id="${key}DownloadSlider" role="slider" tabindex="0"
-                     aria-label="Slide to download PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <div class="slide-control-fill"></div>
-                    <span class="slide-control-text">Slide to download</span>
-                    <div class="slide-control-thumb">›</div>
-                </div>
-                <p class="slide-hint">Slide the round button completely to the right.</p>
-            </div>`;
+            <button type="button" class="primary-btn" id="${key}ViewPdfBtn">👁 See PDF</button>`;
         message.insertAdjacentElement("afterend", panel);
         document.getElementById(key + "ViewPdfBtn").addEventListener("click", () => {
             openPdfSidePreview(key);
         });
-        setupCreateSlider(key + "DownloadSlider", () => downloadResult(key), () =>
-            Boolean(pdfResults[key] && pdfResults[key].blobs.length)
-        );
     }
     return panel;
 }
@@ -1746,7 +1720,7 @@ async function showPDFResult(key, blobs, defaultNames, messageId, successMessage
     };
     const panel = makePdfResultPanel(key, messageId);
     panel.classList.remove("hidden");
-    setMessage(messageId, successMessage || "PDF created successfully. You can view it or slide to download.");
+    setMessage(messageId, successMessage || "PDF created successfully. You can view it now.");
 }
 
 function downloadResult(key) {
@@ -1992,7 +1966,7 @@ async function mergePDFs() {
             new Blob([output], {type:"application/pdf"}),
             "SnapPDF-Merged.pdf",
             "mergeMessage",
-            "Your merged PDF is ready. You can view it or slide to download."
+            "Your merged PDF is ready. You can view it now."
         );
 
     } catch(error) {
@@ -2067,7 +2041,7 @@ async function splitPDF() {
             splitBlobs,
             splitBlobs.map((_, index) => `SnapPDF-Page-${index + 1}.pdf`),
             "splitMessage",
-            `${splitBlobs.length} separate PDFs are ready. See the first PDF or slide to download all pages.`
+            `${splitBlobs.length} separate PDFs are ready. See the first PDF.`
         );
 
     } catch(error) {
@@ -2114,7 +2088,7 @@ async function rotatePDF() {
             new Blob([output], {type:"application/pdf"}),
             "SnapPDF-Rotated.pdf",
             "rotateMessage",
-            "Your rotated PDF is ready. You can view it or slide to download."
+            "Your rotated PDF is ready. You can view it now."
         );
 
     } catch(error) {
@@ -2208,7 +2182,7 @@ async function imagesToPDF() {
             new Blob([output], {type:"application/pdf"}),
             "SnapPDF-Images.pdf",
             "jpgMessage",
-            "Your image PDF is ready. You can view it or slide to download."
+            "Your image PDF is ready. You can view it now."
         );
 
     } catch(error) {
@@ -2794,7 +2768,7 @@ async function createScannedPDF() {
             new Blob([output], {type:"application/pdf"}),
             "SnapPDF-Scanned-Document.pdf",
             "scanMessage",
-            "Your scanned PDF is ready. You can view it or slide to download."
+            "Your scanned PDF is ready. You can view it now."
         );
 
     } catch(error) {
