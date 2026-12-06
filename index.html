@@ -1127,7 +1127,7 @@ aria-modal="true" aria-labelledby="accountTitle">
         </p>
 
         <input type="file" id="jpgFiles"
-        accept="image/jpeg,image/png" multiple>
+        accept="image/*" multiple>
         <button type="button" class="secondary-btn hidden" id="addMoreJpgBtn"
         onclick="document.getElementById('jpgFiles').click()">＋ Add More Images</button>
 
@@ -2122,6 +2122,59 @@ document.getElementById("jpgFiles").addEventListener("change", function() {
     showCreateSlider("jpgCreateSlider", files.length > 0);
 });
 
+/* Decode mobile-selected images and normalize formats that PDF-Lib cannot embed directly. */
+async function embedImageForPDF(pdf, file) {
+    const bytes = await file.arrayBuffer();
+    const type = (file.type || "").toLowerCase();
+    const name = (file.name || "").toLowerCase();
+
+    // Embed standard JPEG and PNG files directly when their MIME type is reliable.
+    if (type === "image/jpeg" || type === "image/jpg" || (!type && /\.jpe?g$/.test(name))) {
+        try { return await pdf.embedJpg(bytes); } catch (error) { /* Try browser decoding below. */ }
+    }
+    if (type === "image/png" || (!type && /\.png$/.test(name))) {
+        try { return await pdf.embedPng(bytes); } catch (error) { /* Try browser decoding below. */ }
+    }
+
+    let bitmap = null;
+    let objectUrl = null;
+    try {
+        if (typeof createImageBitmap === "function") {
+            bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+        } else {
+            objectUrl = URL.createObjectURL(file);
+            const img = new Image();
+            await new Promise((resolve, reject) => {
+                img.onload = resolve;
+                img.onerror = () => reject(new Error("This image format is not supported by this browser."));
+                img.src = objectUrl;
+            });
+            bitmap = img;
+        }
+
+        const width = bitmap.width || bitmap.naturalWidth;
+        const height = bitmap.height || bitmap.naturalHeight;
+        if (!width || !height) throw new Error("The selected image could not be decoded.");
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d", { alpha: false });
+        if (!context) throw new Error("Image conversion is not available in this browser.");
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, width, height);
+        context.drawImage(bitmap, 0, 0, width, height);
+
+        const jpegBlob = await new Promise((resolve, reject) => {
+            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not convert this image.")), "image/jpeg", 0.92);
+        });
+        return await pdf.embedJpg(await jpegBlob.arrayBuffer());
+    } finally {
+        if (bitmap && typeof bitmap.close === "function") bitmap.close();
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+    }
+}
+
 async function imagesToPDF() {
 
     if (!checkPDFLibrary()) return;
@@ -2129,38 +2182,20 @@ async function imagesToPDF() {
     const files = Array.from(document.getElementById("jpgFiles").files);
 
     if (files.length === 0) {
-
         setMessage("jpgMessage", "Please select at least one image.");
         return;
     }
 
     try {
-
         setMessage("jpgMessage", "Creating PDF...");
-
         const pdf = await PDFLib.PDFDocument.create();
 
         for (const file of files) {
-
-            const bytes = await file.arrayBuffer();
-
-            let image;
-
-            if (file.type === "image/jpeg") {
-
-                image = await pdf.embedJpg(bytes);
-
-            } else if (file.type === "image/png") {
-
-                image = await pdf.embedPng(bytes);
-
-            } else {
-
-                continue;
+            if (!file.type.startsWith("image/") && !/\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(file.name || "")) {
+                throw new Error("One of the selected files is not a supported image.");
             }
-
+            const image = await embedImageForPDF(pdf, file);
             const page = pdf.addPage([image.width, image.height]);
-
             page.drawImage(image, {
                 x:0,
                 y:0,
@@ -2170,13 +2205,11 @@ async function imagesToPDF() {
         }
 
         if (pdf.getPageCount() === 0) {
-
-            setMessage("jpgMessage", "No supported JPG or PNG images were found.");
+            setMessage("jpgMessage", "No supported images were found.");
             return;
         }
 
         const output = await pdf.save();
-
         await showPDFResult(
             "jpg",
             new Blob([output], {type:"application/pdf"}),
@@ -2186,10 +2219,10 @@ async function imagesToPDF() {
         );
 
     } catch(error) {
-
-        console.error(error);
-
-        setMessage("jpgMessage", "Unable to convert these images.");
+        console.error("SnapPDF JPG to PDF conversion error:", error);
+        setMessage("jpgMessage", error && error.message
+            ? "Unable to convert these images: " + error.message
+            : "Unable to convert these images. Please try JPG or PNG files.");
     }
 }
 
