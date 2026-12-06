@@ -42,7 +42,7 @@ body.dark {
     --shadow:0 8px 25px rgba(0,0,0,0.2);
 }
 
-* {
+- {
     box-sizing:border-box;
     margin:0;
     padding:0;
@@ -373,24 +373,6 @@ footer strong {
     outline-offset:3px;
 }
 
-/* Make the mobile JPG download slider clearly visible and easy to use. */
-.download-slide-control {
-    width:100%;
-    max-width:100%;
-    height:46px;
-}
-.download-slide-control .slide-control-thumb {
-    width:38px;
-    height:38px;
-    top:3px;
-    left:3px;
-}
-.download-slide-control .slide-control-text {
-    font-size:13px;
-    padding-left:34px;
-}
-
-
 .slide-control-text {
     position:absolute;
     inset:0;
@@ -564,6 +546,39 @@ footer strong {
     border-radius:8px;
     background:#fff;
 }
+.pdf-image-preview {
+    flex:1;
+    min-height:0;
+    width:100%;
+    overflow:auto;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+    padding:12px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    background:#242424;
+}
+.pdf-image-preview.hidden { display:none !important; }
+.pdf-image-preview-item {
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+.pdf-image-preview-item img {
+    display:block;
+    max-width:100%;
+    height:auto;
+    background:#fff;
+    box-shadow:0 2px 9px rgba(0,0,0,.35);
+}
+.pdf-image-preview-label {
+    color:#eee;
+    font:12px Arial,sans-serif;
+    padding-top:7px;
+}
 @media(max-width:600px) {
     .pdf-side-preview {
         top:12vh;
@@ -600,8 +615,8 @@ footer strong {
 }
 .pdf-creation-track {
     width:min(82vw, 620px);
-    height:2cm;
-    min-height:2cm;
+    height:1cm;
+    min-height:1cm;
     overflow:hidden;
     border-radius:10px;
     background:#e8e8e8;
@@ -611,17 +626,18 @@ footer strong {
     width:0%;
     height:100%;
     border-radius:10px;
-    background:#8b80ff;
+    background:#16a34a;
 }
 body.dark .pdf-creation-fill {
-    background:#8B0000;
+    background:#16a34a;
 }
 .pdf-creation-status {
     order:0;
-    margin:0 0 18px;
+    margin:0 0 22px;
     color:#000000;
-    font-size:17px;
-    font-weight:800;
+    font-size:clamp(26px, 5vw, 42px);
+    line-height:1.2;
+    font-weight:900;
 }
 .pdf-creation-percentage {
     margin:12px 0 0;
@@ -954,17 +970,13 @@ body.intro-running header .logo {
 .jpg-replace-warning-card p { margin:0 0 24px; line-height:1.55; color:var(--muted); }
 .jpg-replace-warning-actions { display:flex; justify-content:space-between; gap:14px; }
 .jpg-replace-warning-actions button { flex:1; min-height:48px; margin:0; }
-@media (max-width:600px) {
-    #jpgPdfResult .download-slide-control { display:block !important; width:100% !important; min-height:50px; }
-    #jpgPdfResult .slide-create { display:block !important; visibility:visible !important; opacity:1 !important; }
-}
 
 </style>
 </head>
 
 <body class="intro-running">
 <div id="pdfCreationOverlay" class="pdf-creation-overlay hidden" aria-live="polite" aria-label="PDF creation in progress">
-    <p class="pdf-creation-status">PDF is Preparing...</p>
+    <p class="pdf-creation-status" id="pdfCreationStatus">PDF is Preparing...</p>
     <div class="pdf-creation-track" role="progressbar" aria-label="PDF preparation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div class="pdf-creation-fill" id="pdfCreationFill"></div>
     </div>
@@ -973,11 +985,12 @@ body.intro-running header .logo {
 
 <div id="pdfSidePreview" class="pdf-side-preview hidden" aria-label="PDF preview">
     <div class="pdf-side-preview-header">
-        <span>PDF Preview</span>
+        <span id="pdfSidePreviewTitle">PDF Preview</span>
         <button type="button" class="pdf-side-preview-close" onclick="closePdfSidePreview()" aria-label="Close PDF preview">✕ Close</button>
     </div>
     <iframe id="pdfSidePreviewFrame" title="PDF preview"></iframe>
     <div id="pdfSidePreviewPages" class="pdf-mobile-pages hidden" aria-label="PDF pages"></div>
+    <div id="pdfSidePreviewImages" class="pdf-image-preview hidden" aria-label="Split Images"></div>
 </div>
 
 <div id="introOverlay" aria-hidden="true">
@@ -1041,7 +1054,7 @@ aria-modal="true" aria-labelledby="accountTitle">
 
 <section class="hero">
     <h1>All Your PDF Tools in <span>One Place</span></h1>
-    <p>Merge, split, rotate, convert and scan your documents easily.</p>
+    <p>Merge, split, convert and scan your documents easily.</p>
 </section>
 
 <main class="container">
@@ -1057,13 +1070,7 @@ aria-modal="true" aria-labelledby="accountTitle">
         <div class="tool-card" onclick="openTool('split')">
             <div class="tool-icon">✂️</div>
             <h3>Split PDF</h3>
-            <p>Extract pages into separate PDF files.</p>
-        </div>
-
-        <div class="tool-card" onclick="openTool('rotate')">
-            <div class="tool-icon">🔄</div>
-            <h3>Rotate PDF</h3>
-            <p>Rotate all pages of your PDF.</p>
+            <p>Extract pages into separate images.</p>
         </div>
 
         <div class="tool-card" onclick="openTool('jpg')">
@@ -1116,56 +1123,30 @@ aria-modal="true" aria-labelledby="accountTitle">
         <h2>✂️ Split PDF</h2>
 
         <p class="description">
-            Choose how many pages you want to extract.
-            Each selected page will be downloaded as a separate PDF.
+            Enter the page numbers you want to extract, separated by commas (for example: 1, 3, 5).
+            Each selected page will be downloaded separately as an image.
         </p>
 
         <input type="file" id="splitFile"
         accept=".pdf,application/pdf">
 
-        <label for="splitCount">Number of pages to extract:</label>
+        <label for="splitCount">Page numbers to extract (use comma between two numbers):</label>
 
-        <input type="number" id="splitCount"
-        min="1" placeholder="Enter number of pages">
+        <input type="text" id="splitCount"
+        inputmode="numeric" placeholder="Enter page numbers separated by commas (e.g., 1, 2, 5)">
 
 <div class="slide-create hidden" id="splitCreateSliderWrap">
-            <label>Slide to create PDF</label>
+            <label>Slide to split into images</label>
             <div class="slide-control" id="splitCreateSlider" role="slider" tabindex="0"
-                 aria-label="Slide to create PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                 aria-label="Slide to split into images" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div class="slide-control-fill"></div>
-                <span class="slide-control-text">Slide to create PDF</span>
+                <span class="slide-control-text">Slide to split</span>
                 <div class="slide-control-thumb">›</div>
             </div>
             <p class="slide-hint">Slide the round button completely to the right.</p>
         </div>
 
         <p class="message" id="splitMessage"></p>
-    </section>
-
-    <!-- ROTATE PDF -->
-
-    <section class="workspace" id="rotate">
-        <h2>🔄 Rotate PDF</h2>
-
-        <p class="description">
-            Select a PDF file to rotate all its pages by 90 degrees.
-        </p>
-
-        <input type="file" id="rotateFile"
-        accept=".pdf,application/pdf">
-
-<div class="slide-create hidden" id="rotateCreateSliderWrap">
-            <label>Slide to create PDF</label>
-            <div class="slide-control" id="rotateCreateSlider" role="slider" tabindex="0"
-                 aria-label="Slide to create PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <div class="slide-control-fill"></div>
-                <span class="slide-control-text">Slide to create PDF</span>
-                <div class="slide-control-thumb">›</div>
-            </div>
-            <p class="slide-hint">Slide the round button completely to the right.</p>
-        </div>
-
-        <p class="message" id="rotateMessage"></p>
     </section>
 
     <!-- JPG TO PDF -->
@@ -1339,7 +1320,7 @@ aria-modal="true" aria-labelledby="accountTitle">
 
             <p>
                 Files selected for operations such as merging, splitting,
-                rotating, converting and scanning are processed locally
+                converting and scanning are processed locally
                 in your browser. They are not intentionally uploaded to
                 our servers by these tools.
             </p>
@@ -1600,6 +1581,7 @@ function downloadBlob(blob, fileName) {
 }
 
 let activePdfPreviewUrl = null;
+let activeImagePreviewUrls = [];
 let activePdfDocument = null;
 let mobilePdfRenderToken = 0;
 
@@ -1664,22 +1646,69 @@ async function renderPdfForMobile(blob) {
     }
 }
 
-function openPdfSidePreview(key) {
-    const result = pdfResults[key];
-    if (!result || !result.blobs || !result.blobs.length) return;
-
+function openSinglePdfBlobPreview(blob, title) {
     closePdfSidePreview();
     const preview = document.getElementById("pdfSidePreview");
+    document.getElementById("pdfSidePreviewTitle").textContent = title || "PDF Preview";
+    document.getElementById("pdfSidePreviewImages").classList.add("hidden");
     preview.classList.toggle("pdf-preview-mobile-fullscreen", IS_PHONE_OR_TABLET);
     preview.classList.remove("hidden");
 
     if (IS_PHONE_OR_TABLET) {
-        renderPdfForMobile(result.blobs[0]);
+        renderPdfForMobile(blob);
     } else {
-        activePdfPreviewUrl = URL.createObjectURL(result.blobs[0]);
+        activePdfPreviewUrl = URL.createObjectURL(blob);
+        document.getElementById("pdfSidePreviewFrame").classList.remove("hidden");
         document.getElementById("pdfSidePreviewFrame").src = activePdfPreviewUrl;
         document.getElementById("pdfSidePreviewPages").classList.add("hidden");
     }
+}
+
+function openImagesSidePreview(blobs, names) {
+    closePdfSidePreview();
+    const preview = document.getElementById("pdfSidePreview");
+    const frame = document.getElementById("pdfSidePreviewFrame");
+    const pagesContainer = document.getElementById("pdfSidePreviewPages");
+    const imagesContainer = document.getElementById("pdfSidePreviewImages");
+
+    document.getElementById("pdfSidePreviewTitle").textContent = "Image Preview";
+    frame.classList.add("hidden");
+    pagesContainer.classList.add("hidden");
+    imagesContainer.innerHTML = "";
+    imagesContainer.classList.remove("hidden");
+
+    blobs.forEach((blob, index) => {
+        const url = URL.createObjectURL(blob);
+        activeImagePreviewUrls.push(url);
+        const item = document.createElement("div");
+        item.className = "pdf-image-preview-item";
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = (names && names[index]) || `Image ${index + 1}`;
+        const label = document.createElement("div");
+        label.className = "pdf-image-preview-label";
+        label.textContent = blobs.length === 1
+            ? ((names && names[0]) || "Image")
+            : `${(names && names[index]) ? names[index].replace(/\.png$/i, "") : "Image " + (index + 1)} (${index + 1} of ${blobs.length})`;
+        item.appendChild(img);
+        item.appendChild(label);
+        imagesContainer.appendChild(item);
+    });
+
+    preview.classList.toggle("pdf-preview-mobile-fullscreen", IS_PHONE_OR_TABLET);
+    preview.classList.remove("hidden");
+}
+
+function openPdfSidePreview(key) {
+    const result = pdfResults[key];
+    if (!result || !result.blobs || !result.blobs.length) return;
+
+    if (result.kind === "image") {
+        openImagesSidePreview(result.blobs, result.defaultNames);
+        return;
+    }
+
+    openSinglePdfBlobPreview(result.blobs[0], "PDF Preview");
 }
 
 function closePdfSidePreview() {
@@ -1687,10 +1716,22 @@ function closePdfSidePreview() {
     const preview = document.getElementById("pdfSidePreview");
     const frame = document.getElementById("pdfSidePreviewFrame");
     const pagesContainer = document.getElementById("pdfSidePreviewPages");
-    if (frame) frame.src = "about:blank";
+    const imagesContainer = document.getElementById("pdfSidePreviewImages");
+    if (frame) {
+        frame.src = "about:blank";
+        frame.classList.remove("hidden");
+    }
     if (pagesContainer) {
         pagesContainer.classList.add("hidden");
         pagesContainer.innerHTML = "";
+    }
+    if (imagesContainer) {
+        imagesContainer.classList.add("hidden");
+        imagesContainer.innerHTML = "";
+    }
+    if (activeImagePreviewUrls.length) {
+        activeImagePreviewUrls.forEach(url => URL.revokeObjectURL(url));
+        activeImagePreviewUrls = [];
     }
     if (activePdfDocument) {
         activePdfDocument.destroy().catch(() => {});
@@ -1709,46 +1750,45 @@ function closePdfSidePreview() {
 function makePdfResultPanel(key, messageId) {
     const message = document.getElementById(messageId);
     let panel = document.getElementById(key + "PdfResult");
+    const isImageResult = key === "split";
     if (!panel) {
         panel = document.createElement("div");
         panel.id = key + "PdfResult";
         panel.className = "pdf-result hidden";
-        const showDownloadSlider = key === "merge" || (IS_PHONE_OR_TABLET && key === "jpg");
-        const downloadSlider = showDownloadSlider ? `
-            <div class="slide-create" id="${key}DownloadSliderWrap">
-                <label>Slide to Download PDF</label>
-                <div class="slide-control download-slide-control" id="${key}DownloadSlider" role="slider" tabindex="0"
-                     aria-label="Slide to download PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <div class="slide-control-fill"></div>
-                    <span class="slide-control-text">Slide to Download PDF</span>
-                    <div class="slide-control-thumb">›</div>
-                </div>
-                <p class="slide-hint">Slide completely to the right to download your PDF.</p>
-            </div>` : "";
-        panel.innerHTML = `
+        panel.innerHTML = isImageResult
+            ? `
+            <p class="pdf-ready-title">Your Image is ready!</p>
+            <button type="button" class="primary-btn" id="${key}ViewPdfBtn">👁 See Image</button>
+            <button type="button" class="primary-btn" id="${key}DownloadPdfBtn">⬇️ Download Image</button>`
+            : `
             <p class="pdf-ready-title">Your PDF is ready!</p>
             <button type="button" class="primary-btn" id="${key}ViewPdfBtn">👁 See PDF</button>
-            ${downloadSlider}`;
+            <button type="button" class="primary-btn" id="${key}DownloadPdfBtn">⬇️ Download PDF</button>`;
         message.insertAdjacentElement("afterend", panel);
         document.getElementById(key + "ViewPdfBtn").addEventListener("click", () => {
             openPdfSidePreview(key);
         });
-        if (downloadSlider) {
-            setupCreateSlider(key + "DownloadSlider", () => downloadResult(key), () =>
-                Boolean(pdfResults[key] && pdfResults[key].blobs && pdfResults[key].blobs.length)
-            );
-        }
+        document.getElementById(key + "DownloadPdfBtn").addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            downloadResult(key);
+        });
     }
     return panel;
 }
 
 let pdfProgressTimer = null;
 
-function showPdfCreationOverlay() {
+function showPdfCreationOverlay(statusText) {
     const overlay = document.getElementById("pdfCreationOverlay");
     const fill = document.getElementById("pdfCreationFill");
     const track = overlay.querySelector(".pdf-creation-track");
     const percentage = document.getElementById("pdfCreationPercentage");
+    const statusEl = document.getElementById("pdfCreationStatus");
+
+    if (statusEl) {
+        statusEl.textContent = statusText || "PDF is Preparing...";
+    }
 
     if (pdfProgressTimer) {
         clearInterval(pdfProgressTimer);
@@ -1790,37 +1830,58 @@ function hidePdfCreationOverlay() {
     percentage.textContent = "0%";
 }
 
-async function showPDFResult(key, blobs, defaultNames, messageId, successMessage) {
-    showPdfCreationOverlay();
+async function showPDFResult(key, blobs, defaultNames, messageId, successMessage, statusText) {
+    showPdfCreationOverlay(statusText || (key === "split" ? "Image is Splitting..." : "PDF is Preparing..."));
     await new Promise(resolve => setTimeout(resolve, 5000));
     hidePdfCreationOverlay();
     pdfResults[key] = {
         blobs: Array.isArray(blobs) ? blobs : [blobs],
         defaultNames: Array.isArray(defaultNames) ? defaultNames : [defaultNames],
         messageId,
-        successMessage
+        successMessage,
+        kind: key === "split" ? "image" : "pdf"
     };
     const panel = makePdfResultPanel(key, messageId);
     panel.classList.remove("hidden");
     setMessage(messageId, successMessage || "PDF created successfully. You can view it now.");
 }
 
+let isPromptingFileName = false;
+
 function downloadResult(key) {
+    if (isPromptingFileName) return;
     const result = pdfResults[key];
     if (!result || !result.blobs.length) return;
-    const suggested = (result.defaultNames[0] || "SnapPDF-File.pdf").replace(/\.pdf$/i, "");
-    const entered = window.prompt("Enter a file name for your PDF:", suggested);
+    isPromptingFileName = true;
+    const isImage = result.kind === "image";
+    const suggested = (result.defaultNames[0] || (isImage ? "SnapPDF-Image.png" : "SnapPDF-File.pdf"))
+        .replace(/\.(pdf|png)$/i, "");
+    let entered = null;
+    try {
+        entered = window.prompt(
+            isImage ? "Enter a file name for your Image:" : "Enter a file name for your PDF:",
+            suggested
+        );
+    } finally {
+        setTimeout(() => { isPromptingFileName = false; }, 400);
+    }
     if (entered === null) return;
-    const baseName = safeFileName(entered).replace(/\.pdf$/i, "");
+    const baseName = safeFileName(entered).replace(/\.(pdf|png)$/i, "");
     result.blobs.forEach((blob, index) => {
-        const fileName = result.blobs.length === 1
-            ? baseName + ".pdf"
-            : `${baseName}-Page-${index + 1}.pdf`;
+        const defaultItem = result.defaultNames[index] || "";
+        const pageMatch = defaultItem.match(/-Page-(\d+)\.png$/i);
+        const fileName = isImage
+            ? (result.blobs.length === 1
+                ? baseName + ".png"
+                : `${baseName}-Page-${pageMatch ? pageMatch[1] : (index + 1)}.png`)
+            : (result.blobs.length === 1 ? baseName + ".pdf" : `${baseName}-Page-${index + 1}.pdf`);
         setTimeout(() => downloadBlob(blob, fileName), index * 450);
     });
     setMessage(result.messageId, result.blobs.length === 1
         ? "Download started. Check your Downloads folder."
-        : `${result.blobs.length} PDF files are downloading.`);
+        : isImage
+            ? `${result.blobs.length} Image files are downloading separately.`
+            : `${result.blobs.length} PDF files are downloading.`);
     if (key === "merge") {
         selectedMergeFiles = [];
         const mergeInput = document.getElementById("mergeFiles");
@@ -2023,17 +2084,46 @@ document.getElementById("mergeFiles").addEventListener("change", function() {
     showCreateSlider("mergeCreateSlider", files.length >= 2 && files.length <= 5);
 });
 
+function parseSplitPageNumbers(rawValue) {
+    const trimmed = (rawValue || "").trim();
+    if (!trimmed) {
+        return { error: "Please enter page numbers separated by commas (for example: 1, 2, 5)." };
+    }
+    if (/[^0-9,\s]/.test(trimmed)) {
+        return { error: "Only numbers and commas are allowed. Use a comma between two numbers (for example: 1, 3, 5)." };
+    }
+    if (/\d+\s+\d+/.test(trimmed)) {
+        return { error: "Comma is compulsory between two numbers (for example: 1, 2, 5)." };
+    }
+    const parts = trimmed.split(",");
+    const pages = [];
+    for (const part of parts) {
+        const item = part.trim();
+        if (!item) {
+            return { error: "Please enter valid page numbers separated by a single comma (for example: 1, 2, 5)." };
+        }
+        const num = Number(item);
+        if (!Number.isInteger(num) || num < 1) {
+            return { error: "Page numbers must be 1 or greater, separated by commas." };
+        }
+        pages.push(num);
+    }
+    return { pages };
+}
+
 document.getElementById("splitFile").addEventListener("change", updateSplitSlider);
 document.getElementById("splitCount").addEventListener("input", updateSplitSlider);
 function updateSplitSlider() {
     const file = document.getElementById("splitFile").files[0];
-    const count = Number(document.getElementById("splitCount").value);
-    showCreateSlider("splitCreateSlider", Boolean(file) && Number.isInteger(count) && count >= 1);
+    const parsed = parseSplitPageNumbers(document.getElementById("splitCount").value);
+    const valid = Boolean(file) && Array.isArray(parsed.pages) && parsed.pages.length >= 1;
+    if (file && document.getElementById("splitCount").value.trim() && parsed.error) {
+        setMessage("splitMessage", parsed.error);
+    } else if (valid) {
+        setMessage("splitMessage", "");
+    }
+    showCreateSlider("splitCreateSlider", valid);
 }
-
-document.getElementById("rotateFile").addEventListener("change", function() {
-    showCreateSlider("rotateCreateSlider", Boolean(this.files[0]));
-});
 
 async function mergePDFs() {
 
@@ -2089,11 +2179,9 @@ async function mergePDFs() {
 
 async function splitPDF() {
 
-    if (!checkPDFLibrary()) return;
-
     const file = document.getElementById("splitFile").files[0];
 
-    const count = Number(document.getElementById("splitCount").value);
+    const parsed = parseSplitPageNumbers(document.getElementById("splitCount").value);
 
     if (!file) {
 
@@ -2101,55 +2189,79 @@ async function splitPDF() {
         return;
     }
 
-    if (!Number.isInteger(count) || count < 1) {
+    if (parsed.error) {
 
-        setMessage("splitMessage", "Please enter a valid number of pages.");
+        setMessage("splitMessage", parsed.error);
         return;
     }
 
+    const pageNumbers = parsed.pages;
+
     try {
+
+        if (!window.pdfjsLib) {
+            setMessage("splitMessage", "PDF viewer library could not load. Please check your internet connection.");
+            return;
+        }
+
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
         setMessage("splitMessage", "Reading PDF...");
 
-        const bytes = await file.arrayBuffer();
+        const bytes = new Uint8Array(await file.arrayBuffer());
 
-        const original = await PDFLib.PDFDocument.load(bytes);
+        const pdfDoc = await pdfjsLib.getDocument({ data: bytes }).promise;
 
-        const totalPages = original.getPageCount();
+        const totalPages = pdfDoc.numPages;
 
-        if (count > totalPages) {
+        const outOfRange = pageNumbers.find(num => num > totalPages);
+
+        if (outOfRange) {
+
+            await pdfDoc.destroy();
 
             setMessage(
                 "splitMessage",
-                `This PDF contains only ${totalPages} pages. Please enter a smaller number.`
+                `This PDF contains only ${totalPages} pages. Page ${outOfRange} does not exist.`
             );
 
             return;
         }
 
-        setMessage("splitMessage", "Preparing separate PDF files...");
+        setMessage("splitMessage", "Splitting pages into images...");
 
-        const splitBlobs = [];
+        const imageBlobs = [];
 
-        for (let i = 0; i < count; i++) {
+        for (const pageNum of pageNumbers) {
 
-            const newPdf = await PDFLib.PDFDocument.create();
+            const page = await pdfDoc.getPage(pageNum);
+            const viewport = page.getViewport({ scale: 2 });
+            const canvas = document.createElement("canvas");
+            const context = canvas.getContext("2d", { alpha: false });
+            canvas.width = Math.floor(viewport.width);
+            canvas.height = Math.floor(viewport.height);
 
-            const [page] = await newPdf.copyPages(original, [i]);
+            await page.render({ canvasContext: context, viewport }).promise;
 
-            newPdf.addPage(page);
+            const blob = await new Promise((resolve, reject) => {
+                canvas.toBlob(b => b ? resolve(b) : reject(new Error("Could not render image.")), "image/png");
+            });
 
-            const output = await newPdf.save();
-
-            splitBlobs.push(new Blob([output], {type:"application/pdf"}));
+            imageBlobs.push(blob);
         }
+
+        await pdfDoc.destroy();
 
         await showPDFResult(
             "split",
-            splitBlobs,
-            splitBlobs.map((_, index) => `SnapPDF-Page-${index + 1}.pdf`),
+            imageBlobs,
+            pageNumbers.map(pageNum => `SnapPDF-Page-${pageNum}.png`),
             "splitMessage",
-            `${splitBlobs.length} separate PDFs are ready. See the first PDF.`
+            imageBlobs.length === 1
+                ? "Your split image is ready. You can view it now."
+                : `${imageBlobs.length} separate images are ready. See the images now.`,
+            "Image is Splitting..."
         );
 
     } catch(error) {
@@ -2160,63 +2272,20 @@ async function splitPDF() {
     }
 }
 
-/* ROTATE PDF */
-
-async function rotatePDF() {
-
-    if (!checkPDFLibrary()) return;
-
-    const file = document.getElementById("rotateFile").files[0];
-
-    if (!file) {
-
-        setMessage("rotateMessage", "Please select a PDF file.");
-        return;
-    }
-
-    try {
-
-        setMessage("rotateMessage", "Rotating PDF...");
-
-        const bytes = await file.arrayBuffer();
-
-        const pdf = await PDFLib.PDFDocument.load(bytes);
-
-        pdf.getPages().forEach(page => {
-
-            const current = page.getRotation().angle;
-
-            page.setRotation(PDFLib.degrees((current + 90) % 360));
-        });
-
-        const output = await pdf.save();
-
-        await showPDFResult(
-            "rotate",
-            new Blob([output], {type:"application/pdf"}),
-            "SnapPDF-Rotated.pdf",
-            "rotateMessage",
-            "Your rotated PDF is ready. You can view it now."
-        );
-
-    } catch(error) {
-
-        console.error(error);
-
-        setMessage("rotateMessage", "Unable to rotate this PDF.");
-    }
-}
-
 /* JPG TO PDF */
 
 let selectedJpgFiles = [];
 let allowJpgPickerAfterConfirm = false;
 
 function refreshJpgSelectionUI() {
-    const transfer = new DataTransfer();
-    selectedJpgFiles.forEach(file => transfer.items.add(file));
-    const input = document.getElementById("jpgFiles");
-    input.files = transfer.files;
+    try {
+        if (typeof DataTransfer !== "undefined") {
+            const transfer = new DataTransfer();
+            selectedJpgFiles.forEach(file => transfer.items.add(file));
+            const input = document.getElementById("jpgFiles");
+            input.files = transfer.files;
+        }
+    } catch (e) { /* Keep selectedJpgFiles array as the source of truth on mobile browsers. */ }
     document.getElementById("jpgList").textContent = selectedJpgFiles.map((file, index) =>
         `${index + 1}. ${file.name}`
     ).join("\n");
@@ -2308,8 +2377,17 @@ async function embedImageForPDF(pdf, file) {
     let objectUrl = null;
     try {
         if (typeof createImageBitmap === "function") {
-            bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-        } else {
+            try {
+                bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+            } catch (optError) {
+                try {
+                    bitmap = await createImageBitmap(file);
+                } catch (plainError) {
+                    bitmap = null;
+                }
+            }
+        }
+        if (!bitmap) {
             objectUrl = URL.createObjectURL(file);
             const img = new Image();
             await new Promise((resolve, reject) => {
@@ -2347,7 +2425,9 @@ async function imagesToPDF() {
 
     if (!checkPDFLibrary()) return;
 
-    const files = Array.from(document.getElementById("jpgFiles").files);
+    const files = selectedJpgFiles.length
+        ? selectedJpgFiles.slice()
+        : Array.from(document.getElementById("jpgFiles").files);
 
     if (files.length === 0) {
         setMessage("jpgMessage", "Please select at least one image.");
@@ -2358,8 +2438,9 @@ async function imagesToPDF() {
         setMessage("jpgMessage", "Creating PDF...");
         const pdf = await PDFLib.PDFDocument.create();
 
-        for (const file of files) {
-            if (!file.type.startsWith("image/") && !/\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(file.name || "")) {
+        await files.reduce(async (chain, file) => {
+            await chain;
+            if (file.type && !file.type.startsWith("image/") && !/\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(file.name || "")) {
                 throw new Error("One of the selected files is not a supported image.");
             }
             const image = await embedImageForPDF(pdf, file);
@@ -2370,7 +2451,8 @@ async function imagesToPDF() {
                 width:image.width,
                 height:image.height
             });
-        }
+            await new Promise(resolve => setTimeout(resolve, 0));
+        }, Promise.resolve());
 
         if (pdf.getPageCount() === 0) {
             setMessage("jpgMessage", "No supported images were found.");
@@ -2403,16 +2485,12 @@ setupCreateSlider("mergeCreateSlider", mergePDFs, () => {
 
 setupCreateSlider("splitCreateSlider", splitPDF, () => {
     const file = document.getElementById("splitFile").files[0];
-    const count = Number(document.getElementById("splitCount").value);
-    return Boolean(file) && Number.isInteger(count) && count >= 1;
+    const parsed = parseSplitPageNumbers(document.getElementById("splitCount").value);
+    return Boolean(file) && Array.isArray(parsed.pages) && parsed.pages.length >= 1;
 });
 
-setupCreateSlider("rotateCreateSlider", rotatePDF, () =>
-    Boolean(document.getElementById("rotateFile").files[0])
-);
-
 setupCreateSlider("jpgCreateSlider", imagesToPDF, () =>
-    document.getElementById("jpgFiles").files.length > 0
+    selectedJpgFiles.length > 0 || document.getElementById("jpgFiles").files.length > 0
 );
 
 /* SCAN DOCUMENT */
