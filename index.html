@@ -1060,11 +1060,6 @@ aria-modal="true" aria-labelledby="accountTitle">
             <p>Extract pages into separate PDF files.</p>
         </div>
 
-        <div class="tool-card" onclick="openTool('rotate')">
-            <div class="tool-icon">🔄</div>
-            <h3>Rotate PDF</h3>
-            <p>Rotate all pages of your PDF.</p>
-        </div>
 
         <div class="tool-card" onclick="openTool('jpg')">
             <div class="tool-icon">🖼️</div>
@@ -1097,11 +1092,11 @@ aria-modal="true" aria-labelledby="accountTitle">
         <div class="file-list" id="mergeList"></div>
 
 <div class="slide-create hidden" id="mergeCreateSliderWrap">
-            <label>Slide to create PDF</label>
+            <label>Slide to Merge PDF</label>
             <div class="slide-control" id="mergeCreateSlider" role="slider" tabindex="0"
                  aria-label="Slide to create PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div class="slide-control-fill"></div>
-                <span class="slide-control-text">Slide to create PDF</span>
+                <span class="slide-control-text">Slide to Merge PDF</span>
                 <div class="slide-control-thumb">›</div>
             </div>
             <p class="slide-hint">Slide the round button completely to the right.</p>
@@ -1129,11 +1124,11 @@ aria-modal="true" aria-labelledby="accountTitle">
         min="1" placeholder="Enter number of pages">
 
 <div class="slide-create hidden" id="splitCreateSliderWrap">
-            <label>Slide to create PDF</label>
+            <label>Slide to Split Image</label>
             <div class="slide-control" id="splitCreateSlider" role="slider" tabindex="0"
                  aria-label="Slide to create PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div class="slide-control-fill"></div>
-                <span class="slide-control-text">Slide to create PDF</span>
+                <span class="slide-control-text">Slide to Split Image</span>
                 <div class="slide-control-thumb">›</div>
             </div>
             <p class="slide-hint">Slide the round button completely to the right.</p>
@@ -1141,33 +1136,9 @@ aria-modal="true" aria-labelledby="accountTitle">
 
         <p class="message" id="splitMessage"></p>
     </section>
+  
 
-    <!-- ROTATE PDF -->
-
-    <section class="workspace" id="rotate">
-        <h2>🔄 Rotate PDF</h2>
-
-        <p class="description">
-            Select a PDF file to rotate all its pages by 90 degrees.
-        </p>
-
-        <input type="file" id="rotateFile"
-        accept=".pdf,application/pdf">
-
-<div class="slide-create hidden" id="rotateCreateSliderWrap">
-            <label>Slide to create PDF</label>
-            <div class="slide-control" id="rotateCreateSlider" role="slider" tabindex="0"
-                 aria-label="Slide to create PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <div class="slide-control-fill"></div>
-                <span class="slide-control-text">Slide to create PDF</span>
-                <div class="slide-control-thumb">›</div>
-            </div>
-            <p class="slide-hint">Slide the round button completely to the right.</p>
-        </div>
-
-        <p class="message" id="rotateMessage"></p>
-    </section>
-
+me
     <!-- JPG TO PDF -->
 
     <section class="workspace" id="jpg">
