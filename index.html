@@ -373,23 +373,6 @@ footer strong {
     outline-offset:3px;
 }
 
-/* Make the mobile JPG download slider clearly visible and easy to use. */
-.download-slide-control {
-    width:100%;
-    max-width:100%;
-    height:46px;
-}
-.download-slide-control .slide-control-thumb {
-    width:38px;
-    height:38px;
-    top:3px;
-    left:3px;
-}
-.download-slide-control .slide-control-text {
-    font-size:13px;
-    padding-left:34px;
-}
-
 
 .slide-control-text {
     position:absolute;
@@ -954,9 +937,11 @@ body.intro-running header .logo {
 .jpg-replace-warning-card p { margin:0 0 24px; line-height:1.55; color:var(--muted); }
 .jpg-replace-warning-actions { display:flex; justify-content:space-between; gap:14px; }
 .jpg-replace-warning-actions button { flex:1; min-height:48px; margin:0; }
-@media (max-width:600px) {
-    #jpgPdfResult .download-slide-control { display:block !important; width:100% !important; min-height:50px; }
-    #jpgPdfResult .slide-create { display:block !important; visibility:visible !important; opacity:1 !important; }
+#jpgPdfResult .primary-btn {
+    display:block;
+    width:100%;
+    min-height:48px;
+    margin:10px 0 0;
 }
 
 </style>
@@ -1041,7 +1026,7 @@ aria-modal="true" aria-labelledby="accountTitle">
 
 <section class="hero">
     <h1>All Your PDF Tools in <span>One Place</span></h1>
-    <p>Merge, split, rotate, convert and scan your documents easily.</p>
+    <p>Merge, split, convert and scan your documents easily.</p>
 </section>
 
 <main class="container">
@@ -1059,13 +1044,6 @@ aria-modal="true" aria-labelledby="accountTitle">
             <h3>Split PDF</h3>
             <p>Extract pages into separate PDF files.</p>
         </div>
-
-        <div class="tool-card" onclick="openTool('rotate')">
-            <div class="tool-icon">🔄</div>
-            <h3>Rotate PDF</h3>
-            <p>Rotate all pages of your PDF.</p>
-        </div>
-
         <div class="tool-card" onclick="openTool('jpg')">
             <div class="tool-icon">🖼️</div>
             <h3>JPG to PDF</h3>
@@ -1097,11 +1075,11 @@ aria-modal="true" aria-labelledby="accountTitle">
         <div class="file-list" id="mergeList"></div>
 
 <div class="slide-create hidden" id="mergeCreateSliderWrap">
-            <label>Slide to create PDF</label>
+            <label>Slide to merge PDF</label>
             <div class="slide-control" id="mergeCreateSlider" role="slider" tabindex="0"
-                 aria-label="Slide to create PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                 aria-label="Slide to merge PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div class="slide-control-fill"></div>
-                <span class="slide-control-text">Slide to create PDF</span>
+                <span class="slide-control-text">Slide to merge PDF</span>
                 <div class="slide-control-thumb">›</div>
             </div>
             <p class="slide-hint">Slide the round button completely to the right.</p>
@@ -1129,11 +1107,11 @@ aria-modal="true" aria-labelledby="accountTitle">
         min="1" placeholder="Enter number of pages">
 
 <div class="slide-create hidden" id="splitCreateSliderWrap">
-            <label>Slide to create PDF</label>
+            <label>Slide to split photo</label>
             <div class="slide-control" id="splitCreateSlider" role="slider" tabindex="0"
-                 aria-label="Slide to create PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                 aria-label="Slide to split photo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div class="slide-control-fill"></div>
-                <span class="slide-control-text">Slide to create PDF</span>
+                <span class="slide-control-text">Slide to split photo</span>
                 <div class="slide-control-thumb">›</div>
             </div>
             <p class="slide-hint">Slide the round button completely to the right.</p>
@@ -1141,34 +1119,7 @@ aria-modal="true" aria-labelledby="accountTitle">
 
         <p class="message" id="splitMessage"></p>
     </section>
-
-    <!-- ROTATE PDF -->
-
-    <section class="workspace" id="rotate">
-        <h2>🔄 Rotate PDF</h2>
-
-        <p class="description">
-            Select a PDF file to rotate all its pages by 90 degrees.
-        </p>
-
-        <input type="file" id="rotateFile"
-        accept=".pdf,application/pdf">
-
-<div class="slide-create hidden" id="rotateCreateSliderWrap">
-            <label>Slide to create PDF</label>
-            <div class="slide-control" id="rotateCreateSlider" role="slider" tabindex="0"
-                 aria-label="Slide to create PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <div class="slide-control-fill"></div>
-                <span class="slide-control-text">Slide to create PDF</span>
-                <div class="slide-control-thumb">›</div>
-            </div>
-            <p class="slide-hint">Slide the round button completely to the right.</p>
-        </div>
-
-        <p class="message" id="rotateMessage"></p>
-    </section>
-
-    <!-- JPG TO PDF -->
+<!-- JPG TO PDF -->
 
     <section class="workspace" id="jpg">
         <h2>🖼️ JPG to PDF</h2>
@@ -1713,22 +1664,22 @@ function makePdfResultPanel(key, messageId) {
         panel = document.createElement("div");
         panel.id = key + "PdfResult";
         panel.className = "pdf-result hidden";
-        // Use a normal button for every PDF download. A slider can accidentally
-        // fire again on touch devices while the user is scrolling the page.
         panel.innerHTML = `
             <p class="pdf-ready-title">Your PDF is ready!</p>
             <button type="button" class="primary-btn" id="${key}ViewPdfBtn">👁 See PDF</button>
             <button type="button" class="primary-btn" id="${key}DownloadBtn" aria-label="Download PDF">⬇ Download PDF</button>`;
         message.insertAdjacentElement("afterend", panel);
-        document.getElementById(key + "ViewPdfBtn").addEventListener("click", () => {
-            openPdfSidePreview(key);
-        });
-        document.getElementById(key + "DownloadBtn").addEventListener("click", () => {
-            if (pdfResults[key] && pdfResults[key].blobs && pdfResults[key].blobs.length) {
-                downloadResult(key);
-            }
-        });
     }
+
+    // Assign handlers every time so pre-existing result panels work too.
+    const viewButton = document.getElementById(key + "ViewPdfBtn");
+    const downloadButton = document.getElementById(key + "DownloadBtn");
+    if (viewButton) viewButton.onclick = () => openPdfSidePreview(key);
+    if (downloadButton) downloadButton.onclick = () => {
+        if (pdfResults[key] && pdfResults[key].blobs && pdfResults[key].blobs.length) {
+            downloadResult(key);
+        }
+    };
     return panel;
 }
 
@@ -2021,10 +1972,6 @@ function updateSplitSlider() {
     showCreateSlider("splitCreateSlider", Boolean(file) && Number.isInteger(count) && count >= 1);
 }
 
-document.getElementById("rotateFile").addEventListener("change", function() {
-    showCreateSlider("rotateCreateSlider", Boolean(this.files[0]));
-});
-
 async function mergePDFs() {
 
     if (!checkPDFLibrary()) return;
@@ -2147,53 +2094,6 @@ async function splitPDF() {
         console.error(error);
 
         setMessage("splitMessage", "Unable to split this PDF. Please check the file.");
-    }
-}
-
-/* ROTATE PDF */
-
-async function rotatePDF() {
-
-    if (!checkPDFLibrary()) return;
-
-    const file = document.getElementById("rotateFile").files[0];
-
-    if (!file) {
-
-        setMessage("rotateMessage", "Please select a PDF file.");
-        return;
-    }
-
-    try {
-
-        setMessage("rotateMessage", "Rotating PDF...");
-
-        const bytes = await file.arrayBuffer();
-
-        const pdf = await PDFLib.PDFDocument.load(bytes);
-
-        pdf.getPages().forEach(page => {
-
-            const current = page.getRotation().angle;
-
-            page.setRotation(PDFLib.degrees((current + 90) % 360));
-        });
-
-        const output = await pdf.save();
-
-        await showPDFResult(
-            "rotate",
-            new Blob([output], {type:"application/pdf"}),
-            "SnapPDF-Rotated.pdf",
-            "rotateMessage",
-            "Your rotated PDF is ready. You can view it now."
-        );
-
-    } catch(error) {
-
-        console.error(error);
-
-        setMessage("rotateMessage", "Unable to rotate this PDF.");
     }
 }
 
@@ -2396,10 +2296,6 @@ setupCreateSlider("splitCreateSlider", splitPDF, () => {
     const count = Number(document.getElementById("splitCount").value);
     return Boolean(file) && Number.isInteger(count) && count >= 1;
 });
-
-setupCreateSlider("rotateCreateSlider", rotatePDF, () =>
-    Boolean(document.getElementById("rotateFile").files[0])
-);
 
 setupCreateSlider("jpgCreateSlider", imagesToPDF, () =>
     document.getElementById("jpgFiles").files.length > 0
