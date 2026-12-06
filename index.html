@@ -428,7 +428,7 @@ footer strong {
     background:var(--bg);
 }
 
-/* Inline PDF preview shown at the side of the current page */
+/* Inline PDF preview shown at the side of the current page on computers */
 .pdf-side-preview {
     position:fixed;
     z-index:90000;
@@ -446,6 +446,38 @@ footer strong {
     box-shadow:0 12px 40px rgba(0,0,0,.28);
 }
 .pdf-side-preview.hidden { display:none; }
+
+/* Phones and tablets show the PDF in a full-screen viewer */
+.pdf-side-preview.pdf-preview-mobile-fullscreen {
+    inset:0;
+    top:0;
+    right:0;
+    width:100vw;
+    max-width:none;
+    height:100vh;
+    height:100dvh;
+    padding:10px;
+    border:0;
+    border-radius:0;
+    box-shadow:none;
+    z-index:100000;
+}
+.pdf-side-preview.pdf-preview-mobile-fullscreen .pdf-side-preview-header {
+    flex:0 0 auto;
+    min-height:44px;
+    margin-bottom:8px;
+    font-size:16px;
+}
+.pdf-side-preview.pdf-preview-mobile-fullscreen .pdf-side-preview-close {
+    padding:9px 14px;
+    font-size:14px;
+}
+.pdf-side-preview.pdf-preview-mobile-fullscreen iframe {
+    flex:1;
+    width:100%;
+    height:calc(100% - 52px);
+    min-height:0;
+}
 .pdf-side-preview-header {
     display:flex;
     align-items:center;
@@ -1482,15 +1514,20 @@ function openPdfSidePreview(key) {
 
     closePdfSidePreview();
     activePdfPreviewUrl = URL.createObjectURL(result.blobs[0]);
+    const preview = document.getElementById("pdfSidePreview");
     document.getElementById("pdfSidePreviewFrame").src = activePdfPreviewUrl;
-    document.getElementById("pdfSidePreview").classList.remove("hidden");
+    preview.classList.toggle("pdf-preview-mobile-fullscreen", IS_PHONE_OR_TABLET);
+    preview.classList.remove("hidden");
 }
 
 function closePdfSidePreview() {
     const preview = document.getElementById("pdfSidePreview");
     const frame = document.getElementById("pdfSidePreviewFrame");
     if (frame) frame.src = "about:blank";
-    if (preview) preview.classList.add("hidden");
+    if (preview) {
+        preview.classList.add("hidden");
+        preview.classList.remove("pdf-preview-mobile-fullscreen");
+    }
     if (activePdfPreviewUrl) {
         URL.revokeObjectURL(activePdfPreviewUrl);
         activePdfPreviewUrl = null;
