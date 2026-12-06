@@ -580,11 +580,6 @@ footer strong {
     color:var(--text);
     font-weight:700;
 }
-.pdf-side-preview-actions {
-    display:flex;
-    align-items:center;
-    gap:8px;
-}
 .pdf-side-preview-close {
     border:0;
     border-radius:8px;
@@ -593,18 +588,6 @@ footer strong {
     color:#fff;
     font-weight:700;
     cursor:pointer;
-}
-.pdf-side-preview-cancel {
-    border:1px solid var(--border);
-    border-radius:8px;
-    padding:7px 11px;
-    background:var(--card);
-    color:var(--text);
-    font-weight:700;
-    cursor:pointer;
-}
-.pdf-side-preview-cancel:hover {
-    border-color:var(--primary);
 }
 .pdf-side-preview iframe {
     width:100%;
@@ -657,7 +640,7 @@ footer strong {
         padding:7px;
     }
     .pdf-side-preview-header { font-size:12px; }
-    .pdf-side-preview-close, .pdf-side-preview-cancel { padding:6px 8px; font-size:12px; }
+    .pdf-side-preview-close { padding:6px 8px; font-size:12px; }
 }
 
 /* Full-screen PDF preparation display */
@@ -1055,10 +1038,7 @@ body.intro-running header .logo {
 <div id="pdfSidePreview" class="pdf-side-preview hidden" aria-label="PDF preview">
     <div class="pdf-side-preview-header">
         <span id="pdfSidePreviewTitle">PDF Preview</span>
-        <div class="pdf-side-preview-actions">
-            <button type="button" class="pdf-side-preview-cancel hidden" id="pdfSidePreviewCancelBtn" onclick="cancelScanFromPreview()" aria-label="Cancel scan">✕ Cancel</button>
-            <button type="button" class="pdf-side-preview-close" onclick="closePdfSidePreview()" aria-label="Close PDF preview">✕ Close</button>
-        </div>
+        <button type="button" class="pdf-side-preview-close" onclick="closePdfSidePreview()" aria-label="Close PDF preview">✕ Close</button>
     </div>
     <iframe id="pdfSidePreviewFrame" title="PDF preview"></iframe>
     <div id="pdfSidePreviewPages" class="pdf-mobile-pages hidden" aria-label="PDF pages"></div>
@@ -1306,10 +1286,6 @@ aria-modal="true" aria-labelledby="accountTitle">
                     ↻ Retry
                 </button>
 
-                <button class="secondary-btn" onclick="cancelScan()">
-                    ✕ Cancel
-                </button>
-
             </div>
 
             <div id="cropEditor" class="hidden">
@@ -1329,6 +1305,10 @@ aria-modal="true" aria-labelledby="accountTitle">
         </div>
 
         <div id="scanActions" class="hidden">
+
+            <button type="button" class="secondary-btn" onclick="openScanner()">
+                📷 + Next Photo
+            </button>
 
             <button type="button" class="secondary-btn" onclick="cancelScan()">
                 ✕ Cancel
@@ -1664,7 +1644,6 @@ let activePdfPreviewUrl = null;
 let activeImagePreviewUrls = [];
 let activePdfDocument = null;
 let mobilePdfRenderToken = 0;
-let activePreviewKey = null;
 
 async function renderPdfForMobile(blob) {
     const pagesContainer = document.getElementById("pdfSidePreviewPages");
@@ -1727,11 +1706,10 @@ async function renderPdfForMobile(blob) {
     }
 }
 
-function openSinglePdfBlobPreview(blob, title, showScanCancel) {
+function openSinglePdfBlobPreview(blob, title) {
     closePdfSidePreview();
     const preview = document.getElementById("pdfSidePreview");
     document.getElementById("pdfSidePreviewTitle").textContent = title || "PDF Preview";
-    document.getElementById("pdfSidePreviewCancelBtn").classList.toggle("hidden", !showScanCancel);
     document.getElementById("pdfSidePreviewImages").classList.add("hidden");
     preview.classList.toggle("pdf-preview-mobile-fullscreen", IS_PHONE_OR_TABLET);
     preview.classList.remove("hidden");
@@ -1754,7 +1732,6 @@ function openImagesSidePreview(blobs, names) {
     const imagesContainer = document.getElementById("pdfSidePreviewImages");
 
     document.getElementById("pdfSidePreviewTitle").textContent = "Image Preview";
-    document.getElementById("pdfSidePreviewCancelBtn").classList.add("hidden");
     frame.classList.add("hidden");
     pagesContainer.classList.add("hidden");
     imagesContainer.innerHTML = "";
@@ -1788,31 +1765,18 @@ function openPdfSidePreview(key) {
 
     if (result.kind === "image") {
         openImagesSidePreview(result.blobs, result.defaultNames);
-        activePreviewKey = key;
         return;
     }
 
-    openSinglePdfBlobPreview(result.blobs[0], "PDF Preview", key === "scan");
-    activePreviewKey = key;
-}
-
-function cancelScanFromPreview() {
-    closePdfSidePreview();
-    const scanResultPanel = document.getElementById("scanPdfResult");
-    if (scanResultPanel) scanResultPanel.classList.add("hidden");
-    delete pdfResults["scan"];
-    cancelScan();
+    openSinglePdfBlobPreview(result.blobs[0], "PDF Preview");
 }
 
 function closePdfSidePreview() {
     mobilePdfRenderToken++;
-    activePreviewKey = null;
     const preview = document.getElementById("pdfSidePreview");
     const frame = document.getElementById("pdfSidePreviewFrame");
     const pagesContainer = document.getElementById("pdfSidePreviewPages");
     const imagesContainer = document.getElementById("pdfSidePreviewImages");
-    const cancelBtn = document.getElementById("pdfSidePreviewCancelBtn");
-    if (cancelBtn) cancelBtn.classList.add("hidden");
     if (frame) {
         frame.src = "about:blank";
         frame.classList.remove("hidden");
@@ -2950,7 +2914,7 @@ cameraInput.addEventListener("change", async function() {
 
     setMessage(
         "scanMessage",
-        "Photo captured. You can crop, accept or retry this photo."
+        `Photo ${scannedPhotos.length + 1} captured. Press OK to keep it, or crop / retry.`
     );
 });
 
@@ -3129,7 +3093,7 @@ function revertCrop() {
 
 /* ACCEPT PHOTO */
 
-async function acceptScanPhoto() {
+function acceptScanPhoto() {
     if (!pendingPhoto) return;
 
     const acceptedPhoto = pendingPhoto;
@@ -3143,11 +3107,18 @@ async function acceptScanPhoto() {
     cropEditor.classList.add("hidden");
     normalScanButtons.classList.remove("hidden");
 
-    // Copy photo bytes into an independent Blob so subsequent camera captures never overwrite it.
-    const buffer = await acceptedPhoto.arrayBuffer();
-    const savedBlob = new Blob([buffer], { type: acceptedPhoto.type || "image/jpeg" });
-    savedBlob.name = `SnapPDF-Scan-${scannedPhotos.length + 1}.jpg`;
-    scannedPhotos.push(savedBlob);
+    // Store synchronously first so user gesture stays active for opening camera next,
+    // and copy bytes into an independent Uint8Array buffer so earlier photos never get overwritten.
+    const entry = {
+        file: acceptedPhoto,
+        bytes: null,
+        type: acceptedPhoto.type || "image/jpeg",
+        name: `SnapPDF-Scan-${scannedPhotos.length + 1}.jpg`
+    };
+    scannedPhotos.push(entry);
+    acceptedPhoto.arrayBuffer().then(buf => {
+        entry.bytes = new Uint8Array(buf);
+    });
 
     scanActions.classList.remove("hidden");
     showCreateSlider("scanCreateSlider", true);
@@ -3163,10 +3134,10 @@ async function acceptScanPhoto() {
 
     setMessage(
         "scanMessage",
-        `Photo ${scannedPhotos.length} accepted. Opening camera for the next page...`
+        `${scannedPhotos.length} photo(s) saved. Capture next photo or slide to create PDF.`
     );
 
-    // Open the next camera capture directly after storing the current photo bytes.
+    // Open the next camera capture synchronously inside the user's tap gesture.
     openScanner();
 }
 
@@ -3190,14 +3161,19 @@ function retryScanPhoto() {
 
     normalScanButtons.classList.remove("hidden");
 
-    startScanBtn.classList.remove("hidden");
+    if (scannedPhotos.length > 0) {
+        scanActions.classList.remove("hidden");
+        showCreateSlider("scanCreateSlider", true);
+    } else {
+        startScanBtn.classList.remove("hidden");
+    }
 
     setMessage(
         "scanMessage",
         "Photo discarded. Opening camera again..."
     );
 
-    setTimeout(openScanner, 300);
+    openScanner();
 }
 
 /* IMAGE CONVERSION */
@@ -3293,11 +3269,15 @@ async function createScannedPDF() {
 
         const pdf = await PDFLib.PDFDocument.create();
 
-        await photosToProcess.reduce(async (chain, file) => {
+        await photosToProcess.reduce(async (chain, entry) => {
 
             await chain;
 
-            const image = await embedImageForPDF(pdf, file);
+            const fileOrBlob = entry.bytes
+                ? new File([entry.bytes], entry.name, { type: entry.type })
+                : entry.file;
+
+            const image = await embedImageForPDF(pdf, fileOrBlob);
 
             const maxWidth = 595;
 
