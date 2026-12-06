@@ -12,6 +12,8 @@
 
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
 
@@ -473,6 +475,45 @@ footer strong {
     font-size:14px;
 }
 .pdf-side-preview.pdf-preview-mobile-fullscreen iframe {
+    display:none;
+}
+.pdf-mobile-pages {
+    flex:1;
+    min-height:0;
+    width:100%;
+    overflow:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    padding:8px 0 20px;
+    background:#242424;
+}
+.pdf-mobile-pages.hidden { display:none !important; }
+.pdf-mobile-page {
+    width:100%;
+    margin:0 auto 14px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+.pdf-mobile-page canvas {
+    display:block;
+    max-width:100%;
+    height:auto;
+    background:#fff;
+    box-shadow:0 2px 9px rgba(0,0,0,.35);
+}
+.pdf-mobile-page-label {
+    color:#eee;
+    font:12px Arial,sans-serif;
+    padding:7px 0 0;
+}
+.pdf-mobile-message {
+    color:#fff;
+    text-align:center;
+    font:14px Arial,sans-serif;
+    padding:22px 12px;
+}
+.pdf-side-preview.pdf-preview-mobile-fullscreen iframe {
     flex:1;
     width:100%;
     height:calc(100% - 52px);
@@ -900,6 +941,7 @@ body.intro-running header .logo {
         <button type="button" class="pdf-side-preview-close" onclick="closePdfSidePreview()" aria-label="Close PDF preview">✕ Close</button>
     </div>
     <iframe id="pdfSidePreviewFrame" title="PDF preview"></iframe>
+    <div id="pdfSidePreviewPages" class="pdf-mobile-pages hidden" aria-label="PDF pages"></div>
 </div>
 
 <div id="introOverlay" aria-hidden="true">
@@ -1507,23 +1549,102 @@ function downloadBlob(blob, fileName) {
 }
 
 let activePdfPreviewUrl = null;
+let activePdfDocument = null;
+let mobilePdfRenderToken = 0;
+
+async function renderPdfForMobile(blob) {
+    const pagesContainer = document.getElementById("pdfSidePreviewPages");
+    const frame = document.getElementById("pdfSidePreviewFrame");
+    const renderToken = ++mobilePdfRenderToken;
+
+    frame.src = "about:blank";
+    pagesContainer.classList.remove("hidden");
+    pagesContainer.innerHTML = '<div class="pdf-mobile-message">Loading PDF...</div>';
+
+    try {
+        if (!window.pdfjsLib) throw new Error("PDF viewer library could not be loaded.");
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        if (renderToken !== mobilePdfRenderToken) return;
+        const loadingTask = pdfjsLib.getDocument({ data: bytes });
+        const pdf = await loadingTask.promise;
+        if (renderToken !== mobilePdfRenderToken) {
+            await pdf.destroy();
+            return;
+        }
+        activePdfDocument = pdf;
+        pagesContainer.innerHTML = "";
+
+        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+            if (renderToken !== mobilePdfRenderToken) return;
+            const page = await pdf.getPage(pageNumber);
+            const baseViewport = page.getViewport({ scale: 1 });
+            const availableWidth = Math.max(240, pagesContainer.clientWidth - 16);
+            const scale = availableWidth / baseViewport.width;
+            const viewport = page.getViewport({ scale });
+            const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+            const wrapper = document.createElement("div");
+            wrapper.className = "pdf-mobile-page";
+            const canvas = document.createElement("canvas");
+            const context = canvas.getContext("2d", { alpha: false });
+            canvas.width = Math.floor(viewport.width * pixelRatio);
+            canvas.height = Math.floor(viewport.height * pixelRatio);
+            canvas.style.width = Math.floor(viewport.width) + "px";
+            canvas.style.height = Math.floor(viewport.height) + "px";
+            wrapper.appendChild(canvas);
+            const label = document.createElement("div");
+            label.className = "pdf-mobile-page-label";
+            label.textContent = "Page " + pageNumber + " of " + pdf.numPages;
+            wrapper.appendChild(label);
+            pagesContainer.appendChild(wrapper);
+
+            await page.render({
+                canvasContext: context,
+                viewport,
+                transform: pixelRatio === 1 ? null : [pixelRatio, 0, 0, pixelRatio, 0, 0]
+            }).promise;
+        }
+    } catch (error) {
+        if (renderToken !== mobilePdfRenderToken) return;
+        pagesContainer.innerHTML = '<div class="pdf-mobile-message">Unable to display this PDF. Please try creating it again.</div>';
+        console.error("SnapPDF mobile PDF preview error:", error);
+    }
+}
 
 function openPdfSidePreview(key) {
     const result = pdfResults[key];
     if (!result || !result.blobs || !result.blobs.length) return;
 
     closePdfSidePreview();
-    activePdfPreviewUrl = URL.createObjectURL(result.blobs[0]);
     const preview = document.getElementById("pdfSidePreview");
-    document.getElementById("pdfSidePreviewFrame").src = activePdfPreviewUrl;
     preview.classList.toggle("pdf-preview-mobile-fullscreen", IS_PHONE_OR_TABLET);
     preview.classList.remove("hidden");
+
+    if (IS_PHONE_OR_TABLET) {
+        renderPdfForMobile(result.blobs[0]);
+    } else {
+        activePdfPreviewUrl = URL.createObjectURL(result.blobs[0]);
+        document.getElementById("pdfSidePreviewFrame").src = activePdfPreviewUrl;
+        document.getElementById("pdfSidePreviewPages").classList.add("hidden");
+    }
 }
 
 function closePdfSidePreview() {
+    mobilePdfRenderToken++;
     const preview = document.getElementById("pdfSidePreview");
     const frame = document.getElementById("pdfSidePreviewFrame");
+    const pagesContainer = document.getElementById("pdfSidePreviewPages");
     if (frame) frame.src = "about:blank";
+    if (pagesContainer) {
+        pagesContainer.classList.add("hidden");
+        pagesContainer.innerHTML = "";
+    }
+    if (activePdfDocument) {
+        activePdfDocument.destroy().catch(() => {});
+        activePdfDocument = null;
+    }
     if (preview) {
         preview.classList.add("hidden");
         preview.classList.remove("pdf-preview-mobile-fullscreen");
