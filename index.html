@@ -373,6 +373,24 @@ footer strong {
     outline-offset:3px;
 }
 
+/* Make the mobile JPG download slider clearly visible and easy to use. */
+.download-slide-control {
+    width:100%;
+    max-width:100%;
+    height:46px;
+}
+.download-slide-control .slide-control-thumb {
+    width:38px;
+    height:38px;
+    top:3px;
+    left:3px;
+}
+.download-slide-control .slide-control-text {
+    font-size:13px;
+    padding-left:34px;
+}
+
+
 .slide-control-text {
     position:absolute;
     inset:0;
@@ -910,6 +928,37 @@ body.dark .pdf-creation-fill {
 body.intro-running header .logo {
     visibility:hidden;
 }
+/* Full-screen confirmation shown before replacing selected JPG photos. */
+.jpg-replace-warning {
+    position:fixed;
+    inset:0;
+    z-index:200000;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    background:rgba(0,0,0,.72);
+}
+.jpg-replace-warning.hidden { display:none !important; }
+.jpg-replace-warning-card {
+    width:min(100%, 440px);
+    padding:26px 22px;
+    border-radius:18px;
+    background:var(--card);
+    color:var(--text);
+    border:1px solid var(--border);
+    box-shadow:0 18px 60px rgba(0,0,0,.35);
+    text-align:center;
+}
+.jpg-replace-warning-card h2 { margin:0 0 12px; font-size:21px; }
+.jpg-replace-warning-card p { margin:0 0 24px; line-height:1.55; color:var(--muted); }
+.jpg-replace-warning-actions { display:flex; justify-content:space-between; gap:14px; }
+.jpg-replace-warning-actions button { flex:1; min-height:48px; margin:0; }
+@media (max-width:600px) {
+    #jpgPdfResult .download-slide-control { display:block !important; width:100% !important; min-height:50px; }
+    #jpgPdfResult .slide-create { display:block !important; visibility:visible !important; opacity:1 !important; }
+}
+
 </style>
 </head>
 
@@ -1042,6 +1091,8 @@ aria-modal="true" aria-labelledby="accountTitle">
 
         <input type="file" id="mergeFiles"
         accept=".pdf,application/pdf" multiple>
+        <button type="button" class="secondary-btn hidden" id="addMoreMergeBtn"
+        onclick="const input=document.getElementById('mergeFiles'); input.value=''; input.click()">＋ Add PDF</button>
 
         <div class="file-list" id="mergeList"></div>
 
@@ -1128,8 +1179,9 @@ aria-modal="true" aria-labelledby="accountTitle">
 
         <input type="file" id="jpgFiles"
         accept="image/*" multiple>
+        <input type="file" id="jpgAddFiles" accept="image/*" multiple class="hidden">
         <button type="button" class="secondary-btn hidden" id="addMoreJpgBtn"
-        onclick="document.getElementById('jpgFiles').click()">＋ Add More Images</button>
+        onclick="document.getElementById('jpgAddFiles').click()">＋ Add Photo</button>
 
         <div class="file-list" id="jpgList"></div>
 
@@ -1146,6 +1198,18 @@ aria-modal="true" aria-labelledby="accountTitle">
 
         <p class="message" id="jpgMessage"></p>
     </section>
+
+    <!-- JPG PHOTO REPLACEMENT WARNING -->
+    <div id="jpgReplaceWarning" class="jpg-replace-warning hidden" role="dialog" aria-modal="true" aria-labelledby="jpgReplaceWarningTitle">
+        <div class="jpg-replace-warning-card">
+            <h2 id="jpgReplaceWarningTitle">Selected Photos will be Removed</h2>
+            <p>If you continue, all currently selected photos will be removed so you can choose new photos.</p>
+            <div class="jpg-replace-warning-actions">
+                <button type="button" class="secondary-btn" id="jpgReplaceCancelBtn">Cancel</button>
+                <button type="button" class="primary-btn" id="jpgReplaceOkBtn">OK</button>
+            </div>
+        </div>
+    </div>
 
     <!-- SCAN DOCUMENT -->
 
@@ -1649,13 +1713,31 @@ function makePdfResultPanel(key, messageId) {
         panel = document.createElement("div");
         panel.id = key + "PdfResult";
         panel.className = "pdf-result hidden";
+        const showDownloadSlider = key === "merge" || (IS_PHONE_OR_TABLET && key === "jpg");
+        const downloadSlider = showDownloadSlider ? `
+            <div class="slide-create" id="${key}DownloadSliderWrap">
+                <label>Slide to Download PDF</label>
+                <div class="slide-control download-slide-control" id="${key}DownloadSlider" role="slider" tabindex="0"
+                     aria-label="Slide to download PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="slide-control-fill"></div>
+                    <span class="slide-control-text">Slide to Download PDF</span>
+                    <div class="slide-control-thumb">›</div>
+                </div>
+                <p class="slide-hint">Slide completely to the right to download your PDF.</p>
+            </div>` : "";
         panel.innerHTML = `
             <p class="pdf-ready-title">Your PDF is ready!</p>
-            <button type="button" class="primary-btn" id="${key}ViewPdfBtn">👁 See PDF</button>`;
+            <button type="button" class="primary-btn" id="${key}ViewPdfBtn">👁 See PDF</button>
+            ${downloadSlider}`;
         message.insertAdjacentElement("afterend", panel);
         document.getElementById(key + "ViewPdfBtn").addEventListener("click", () => {
             openPdfSidePreview(key);
         });
+        if (downloadSlider) {
+            setupCreateSlider(key + "DownloadSlider", () => downloadResult(key), () =>
+                Boolean(pdfResults[key] && pdfResults[key].blobs && pdfResults[key].blobs.length)
+            );
+        }
     }
     return panel;
 }
@@ -1739,10 +1821,22 @@ function downloadResult(key) {
     setMessage(result.messageId, result.blobs.length === 1
         ? "Download started. Check your Downloads folder."
         : `${result.blobs.length} PDF files are downloading.`);
+    if (key === "merge") {
+        selectedMergeFiles = [];
+        const mergeInput = document.getElementById("mergeFiles");
+        if (mergeInput) mergeInput.value = "";
+        const mergeList = document.getElementById("mergeList");
+        if (mergeList) mergeList.textContent = "";
+        const addMoreMerge = document.getElementById("addMoreMergeBtn");
+        if (addMoreMerge) addMoreMerge.classList.add("hidden");
+        showCreateSlider("mergeCreateSlider", false);
+    }
     if (key === "jpg") {
         selectedJpgFiles = [];
         const jpgInput = document.getElementById("jpgFiles");
         if (jpgInput) jpgInput.value = "";
+        const jpgAddInput = document.getElementById("jpgAddFiles");
+        if (jpgAddInput) jpgAddInput.value = "";
         const jpgList = document.getElementById("jpgList");
         if (jpgList) jpgList.textContent = "";
         const addMore = document.getElementById("addMoreJpgBtn");
@@ -1801,6 +1895,7 @@ if (localStorage.getItem("snappdf-theme") === "dark") {
     document.getElementById("themeBtn").textContent = "☀️ Theme";
     document.querySelector('meta[name="theme-color"]').setAttribute("content", "#10131e");
 }
+
 
 /* SHARED SLIDE-TO-CREATE CONTROLS */
 
@@ -1894,21 +1989,34 @@ function showCreateSlider(sliderId, visible) {
 
 /* MERGE PDF */
 
+let selectedMergeFiles = [];
+
 document.getElementById("mergeFiles").addEventListener("change", function() {
 
-    const files = Array.from(this.files);
+    const incoming = Array.from(this.files);
+    const known = new Set(selectedMergeFiles.map(file => `${file.name}|${file.size}|${file.lastModified}`));
+    incoming.forEach(file => {
+        const key = `${file.name}|${file.size}|${file.lastModified}`;
+        if (!known.has(key) && selectedMergeFiles.length < 5) {
+            selectedMergeFiles.push(file);
+            known.add(key);
+        }
+    });
 
+    const transfer = new DataTransfer();
+    selectedMergeFiles.forEach(file => transfer.items.add(file));
+    this.files = transfer.files;
+
+    const files = selectedMergeFiles;
     document.getElementById("mergeList").textContent =
-        files.map((file, index) =>
-            `${index + 1}. ${file.name}`
-        ).join("\n");
+        files.map((file, index) => `${index + 1}. ${file.name}`).join("\n");
+    document.getElementById("addMoreMergeBtn").classList.toggle("hidden", files.length === 0 || files.length >= 5);
 
-    if (files.length < 2 || files.length > 5) {
-
-        setMessage("mergeMessage", "Please select between 2 and 5 PDF files.");
-
+    if (incoming.length && files.length >= 5 && incoming.length > files.length) {
+        setMessage("mergeMessage", "Maximum 5 PDF files allowed. The first 5 selected files are kept.");
+    } else if (files.length < 2) {
+        setMessage("mergeMessage", "Select at least 2 PDF files. You can use Add PDF to choose more.");
     } else {
-
         setMessage("mergeMessage", files.length + " PDF files selected.");
     }
 
@@ -2102,24 +2210,84 @@ async function rotatePDF() {
 /* JPG TO PDF */
 
 let selectedJpgFiles = [];
+let allowJpgPickerAfterConfirm = false;
+
+function refreshJpgSelectionUI() {
+    const transfer = new DataTransfer();
+    selectedJpgFiles.forEach(file => transfer.items.add(file));
+    const input = document.getElementById("jpgFiles");
+    input.files = transfer.files;
+    document.getElementById("jpgList").textContent = selectedJpgFiles.map((file, index) =>
+        `${index + 1}. ${file.name}`
+    ).join("\n");
+    document.getElementById("addMoreJpgBtn").classList.toggle("hidden", selectedJpgFiles.length === 0);
+    setMessage("jpgMessage", selectedJpgFiles.length + " image(s) selected.");
+    showCreateSlider("jpgCreateSlider", selectedJpgFiles.length > 0);
+}
+
+function requestJpgFileReplacement() {
+    // Kept as a safe fallback for any existing calls: Add Photo always appends.
+    document.getElementById("jpgAddFiles").click();
+}
+
+// Add Photo opens a separate picker and appends new images without a warning.
+document.getElementById("jpgAddFiles").addEventListener("change", function() {
+    const incoming = Array.from(this.files);
+    const known = new Set(selectedJpgFiles.map(file => `${file.name}|${file.size}|${file.lastModified}`));
+    incoming.forEach(file => {
+        const key = `${file.name}|${file.size}|${file.lastModified}`;
+        if (!known.has(key)) {
+            selectedJpgFiles.push(file);
+            known.add(key);
+        }
+    });
+    this.value = "";
+    refreshJpgSelectionUI();
+});
+
+function goToSnapPDFHome() {
+    document.querySelectorAll(".workspace").forEach(section => section.classList.remove("active"));
+    window.scrollTo({top:0, behavior:"smooth"});
+}
+
+document.getElementById("jpgFiles").addEventListener("click", function(event) {
+    if (selectedJpgFiles.length && !allowJpgPickerAfterConfirm) {
+        event.preventDefault();
+        document.getElementById("jpgReplaceWarning").classList.remove("hidden");
+    }
+});
+
+document.getElementById("jpgReplaceCancelBtn").addEventListener("click", function() {
+    document.getElementById("jpgReplaceWarning").classList.add("hidden");
+    goToSnapPDFHome();
+});
+
+document.getElementById("jpgReplaceOkBtn").addEventListener("click", function() {
+    document.getElementById("jpgReplaceWarning").classList.add("hidden");
+    selectedJpgFiles = [];
+    const input = document.getElementById("jpgFiles");
+    input.value = "";
+    document.getElementById("jpgAddFiles").value = "";
+    document.getElementById("jpgList").textContent = "";
+    setMessage("jpgMessage", "");
+    showCreateSlider("jpgCreateSlider", false);
+    allowJpgPickerAfterConfirm = true;
+    input.click();
+});
+
+window.addEventListener("focus", function() {
+    setTimeout(() => { allowJpgPickerAfterConfirm = false; }, 300);
+});
 
 document.getElementById("jpgFiles").addEventListener("change", function() {
+    allowJpgPickerAfterConfirm = false;
     const incoming = Array.from(this.files);
     const known = new Set(selectedJpgFiles.map(file => `${file.name}|${file.size}|${file.lastModified}`));
     incoming.forEach(file => {
         const key = `${file.name}|${file.size}|${file.lastModified}`;
         if (!known.has(key)) selectedJpgFiles.push(file);
     });
-    const transfer = new DataTransfer();
-    selectedJpgFiles.forEach(file => transfer.items.add(file));
-    this.files = transfer.files;
-    const files = selectedJpgFiles;
-    document.getElementById("jpgList").textContent = files.map((file, index) =>
-        `${index + 1}. ${file.name}`
-    ).join("\n");
-    document.getElementById("addMoreJpgBtn").classList.toggle("hidden", files.length === 0);
-    setMessage("jpgMessage", files.length + " image(s) selected.");
-    showCreateSlider("jpgCreateSlider", files.length > 0);
+    refreshJpgSelectionUI();
 });
 
 /* Decode mobile-selected images and normalize formats that PDF-Lib cannot embed directly. */
@@ -2229,7 +2397,7 @@ async function imagesToPDF() {
 /* CONNECT THE SLIDERS TO THE EXISTING PDF CREATION FUNCTIONS */
 
 setupCreateSlider("mergeCreateSlider", mergePDFs, () => {
-    const count = document.getElementById("mergeFiles").files.length;
+    const count = selectedMergeFiles.length;
     return count >= 2 && count <= 5;
 });
 
