@@ -1344,11 +1344,12 @@ aria-modal="true" aria-labelledby="accountTitle">
 
             <p>
                 Files selected for PDF operations are processed locally in
-                your browser. If you are signed in with Google and choose
-                to download a generated PDF or image, SnapPDF also saves a
-                copy to your private Firebase account storage so it can
-                appear in My Files on your other signed-in devices.
-                Files are not added to My Files while you are signed out.
+                your browser. When you are signed in with Google and download
+                a generated PDF or image, SnapPDF saves a copy to your private
+                Firebase account storage so it can appear in My Files on your
+                other devices. Files are not saved to My Files while you are
+                signed out. See the Storage Details page for account limits,
+                syncing, and file deletion information.
             </p>
 
             <p>
@@ -1387,10 +1388,14 @@ aria-modal="true" aria-labelledby="accountTitle">
             </p>
 
             <p>
-                Information stored through Firebase is handled according
-                to Google's applicable privacy and security practices.
-                We do not store PDF documents in cloud storage unless
-                such a feature is introduced and clearly explained.
+                When a signed-in user downloads a generated PDF or image,
+                a copy is stored in Firebase Storage and its file details
+                are stored in Cloud Firestore. Each Google account has a
+                50 GB total storage limit, with a maximum of 5 GB for one
+                file. The quota is shared across devices signed in to the
+                same Google account. Files are private to the account that
+                uploaded them, subject to the deployed Firebase security
+                rules and cloud functions.
             </p>
 
             <p>
@@ -1499,6 +1504,50 @@ aria-modal="true" aria-labelledby="accountTitle">
 
     </section>
 
+    <!-- STORAGE DETAILS -->
+    <section class="workspace" id="storageDetails">
+        <div class="privacy-content">
+            <button class="secondary-btn privacy-back" type="button" onclick="closeStorageDetails()">
+                ← Back to SnapPDF
+            </button>
+
+            <h2>☁️ SnapPDF Storage Details</h2>
+            <p class="description">Learn how My Files cloud storage works, including account limits, syncing, and what happens when you sign out.</p>
+
+            <h2>1. Storage Limits</h2>
+            <ul>
+                <li><strong>50 GB total storage per Google account.</strong> This is the combined limit for all files saved in that account.</li>
+                <li><strong>5 GB maximum per individual file.</strong> A single PDF or image cannot exceed this limit.</li>
+                <li>Storage usage is counted against the same account quota, no matter which device uploads the file.</li>
+            </ul>
+
+            <h2>2. Sync Across Devices</h2>
+            <p>Sign in with the same Google account on another device to see the files saved in that account's My Files. Files from different Google accounts remain separate and private to their respective accounts.</p>
+
+            <h2>3. Sign-In and Sign-Out</h2>
+            <ul>
+                <li>You must be signed in with Google to use My Files and save new files to your account.</li>
+                <li>When you sign out, My Files is disabled and its local website view/cache is cleared from that browser.</li>
+                <li>Signing out does not delete your cloud files. Sign in again with the same Google account to access them.</li>
+                <li>Files are not saved to a SnapPDF account when you use the tools while signed out; you can still download them to your device.</li>
+            </ul>
+
+            <h2>4. Deleting Files and Storage Space</h2>
+            <p>Deleting a file from My Files deletes its cloud copy and releases the file's counted storage space from your account quota. This deletion applies to My Files on your other signed-in devices too. It does not delete a separate copy that you previously downloaded to your device.</p>
+
+            <h2>5. When Your Storage Is Full</h2>
+            <p>When your account reaches its 50 GB limit, SnapPDF will not accept additional cloud uploads until you delete files and free enough space. Uploads are also rejected if an individual file is larger than 5 GB.</p>
+
+            <h2>6. Where Files Are Stored</h2>
+            <p>Cloud file contents are stored in Firebase Storage. File names, types, sizes, and account ownership details are stored in Cloud Firestore. Access is intended to be restricted to the Google account that owns the files through Firebase Authentication, security rules, and Cloud Functions.</p>
+
+            <h2>7. Availability and Billing</h2>
+            <p>Cloud storage depends on Firebase service availability and the Firebase project configuration. The 50 GB account limit is a SnapPDF account quota; it is not a statement that Firebase storage or data transfer is free or unlimited. Service costs, limits, and availability may depend on the Firebase plan and its current terms.</p>
+
+            <p><strong>Reminder:</strong> Keep your own downloaded copies of important documents. Signing out does not remove cloud files, but deleting a file from My Files does.</p>
+        </div>
+    </section>
+
 </main>
 
 <footer>
@@ -1516,6 +1565,14 @@ aria-modal="true" aria-labelledby="accountTitle">
     onclick="openTool('privacyPolicy'); return false;"
     style="color:var(--primary);text-decoration:none;font-weight:600;">
         Privacy Policy
+    </a>
+
+    <br>
+
+    <a href="#storageDetails"
+    onclick="openTool('storageDetails'); return false;"
+    style="color:var(--primary);text-decoration:none;font-weight:600;">
+        Storage Details
     </a>
 
 </footer>
@@ -1567,6 +1624,16 @@ function openTool(tool) {
 function closePrivacyPolicy() {
 
     document.getElementById("privacyPolicy").classList.remove("active");
+
+    window.scrollTo({
+        top:0,
+        behavior:"smooth"
+    });
+}
+
+function closeStorageDetails() {
+
+    document.getElementById("storageDetails").classList.remove("active");
 
     window.scrollTo({
         top:0,
@@ -2594,216 +2661,4 @@ setupCreateSlider("jpgCreateSlider", imagesToPDF, () =>
 
 /* SCAN DOCUMENT */
 
-let scannedPhotos = [];
-
-let pendingPhoto = null;
-
-let originalPendingPhoto = null;
-
-let cropper = null;
-
-let previewObjectURL = null;
-
-let isCreatingScannedPDF = false;
-
-const MAX_SCANS = 100;
-
-const cameraInput = document.getElementById("cameraInput");
-
-const scanReview = document.getElementById("scanReview");
-
-const scanPreview = document.getElementById("scanPreview");
-
-const scanActions = document.getElementById("scanActions");
-
-const startScanBtn = document.getElementById("startScanBtn");
-
-const cropEditor = document.getElementById("cropEditor");
-
-const normalScanButtons = document.getElementById("normalScanButtons");
-
-
-
-function clearPreviewURL() {
-
-    if (previewObjectURL) {
-
-        URL.revokeObjectURL(previewObjectURL);
-
-        previewObjectURL = null;
-    }
-}
-
-function showPendingPhoto(file) {
-
-    clearPreviewURL();
-
-    previewObjectURL = URL.createObjectURL(file);
-
-    scanPreview.src = previewObjectURL;
-}
-
-function destroyCropper() {
-
-    if (cropper) {
-
-        cropper.destroy();
-
-        cropper = null;
-    }
-}
-
-/* ROTATE CURRENT PHOTO 90 DEGREES CLOCKWISE */
-
-async function rotatePendingPhoto() {
-
-    if (!pendingPhoto) return;
-
-    let imageURL = null;
-
-    try {
-
-        setMessage("scanMessage", "Rotating photo...");
-
-        imageURL = URL.createObjectURL(pendingPhoto);
-
-        const image = new Image();
-
-        await new Promise((resolve, reject) => {
-
-            image.onload = resolve;
-
-            image.onerror = () => reject(new Error("Could not load photo"));
-
-            image.src = imageURL;
-        });
-
-        const canvas = document.createElement("canvas");
-
-        canvas.width = image.naturalHeight;
-
-        canvas.height = image.naturalWidth;
-
-        const context = canvas.getContext("2d");
-
-        context.translate(canvas.width / 2, canvas.height / 2);
-
-        context.rotate(Math.PI / 2);
-
-        context.drawImage(
-            image,
-            -image.naturalWidth / 2,
-            -image.naturalHeight / 2
-        );
-
-        const blob = await new Promise(resolve => {
-
-            canvas.toBlob(resolve, "image/jpeg", 0.92);
-        });
-
-        if (!blob) {
-
-            throw new Error("Could not rotate photo");
-        }
-
-        const rotatedFile = new File(
-            [blob],
-            "SnapPDF-Rotated-Photo.jpg",
-            {type:"image/jpeg"}
-        );
-
-        pendingPhoto = rotatedFile;
-
-        originalPendingPhoto = rotatedFile;
-
-        showPendingPhoto(rotatedFile);
-
-        setMessage(
-            "scanMessage",
-            "Photo rotated 90° clockwise. You can rotate it again, crop it, or press OK."
-        );
-
-    } catch(error) {
-
-        console.error(error);
-
-        setMessage("scanMessage", "Unable to rotate this photo. Please try again.");
-
-    } finally {
-
-        if (imageURL) URL.revokeObjectURL(imageURL);
-    }
-}
-
-function openScanner() {
-
-    if (!IS_PHONE_OR_TABLET) {
-        return;
-    }
-
-    if (scannedPhotos.length >= MAX_SCANS) {
-
-        setMessage(
-            "scanMessage",
-            "Maximum 100 photos reached. You cannot take another photo."
-        );
-
-        return;
-    }
-
-    if (isCreatingScannedPDF) return;
-
-    cameraInput.value = "";
-
-    cameraInput.click();
-}
-
-cameraInput.addEventListener("change", function() {
-
-    const file = this.files[0];
-
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-
-        setMessage("scanMessage", "Please select a valid image.");
-
-        return;
-    }
-
-    destroyCropper();
-
-    originalPendingPhoto = file;
-
-    pendingPhoto = file;
-
-    showPendingPhoto(file);
-
-    scanReview.classList.remove("hidden");
-
-    startScanBtn.classList.add("hidden");
-
-    cropEditor.classList.add("hidden");
-
-    normalScanButtons.classList.remove("hidden");
-
-    setMessage(
-        "scanMessage",
-        "Photo captured. You can crop, accept or retry this photo."
-    );
-});
-
-/* CROP ON THE SAME PHOTO */
-
-function startCrop() {
-
-    if (!pendingPhoto) return;
-
-    if (typeof Cropper === "undefined") {
-
-        setMessage(
-            "scanMessage",
-            "Crop feature could not load. Please check your internet connection."
-        );
-
-        return;
+let sc
