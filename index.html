@@ -978,7 +978,7 @@ body.intro-running header .logo {
 
 <body class="intro-running">
 <div id="pdfCreationOverlay" class="pdf-creation-overlay hidden" aria-live="polite" aria-label="PDF creation in progress">
-    <p class="pdf-creation-status">PDF is Preparing...</p>
+    <p class="pdf-creation-status" id="pdfCreationStatus">PDF is Preparing...</p>
     <div class="pdf-creation-track" role="progressbar" aria-label="PDF preparation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div class="pdf-creation-fill" id="pdfCreationFill"></div>
     </div>
@@ -1005,7 +1005,7 @@ body.intro-running header .logo {
         <button class="account-btn" id="accountBtn"
         onclick="openAccount()">👤 Login</button>
 
-        <button class="account-btn" id="myFilesBtn" onclick="openTool('myFiles')">📁 My Files</button>
+        <button class="account-btn" id="myFilesBtn" onclick="openTool('myFiles')" disabled aria-disabled="true" title="Sign in to use My Files">📁 My Files</button>
 
         <button class="small-btn" id="themeBtn"
         onclick="toggleTheme()">🌙 Theme</button>
@@ -1274,7 +1274,7 @@ aria-modal="true" aria-labelledby="accountTitle">
     <!-- MY FILES -->
     <section class="workspace" id="myFiles">
         <h2>📁 My Files</h2>
-        <p class="description">Your PDFs and images downloaded through SnapPDF are saved here in this browser.</p>
+        <p class="description">Your PDFs and images are securely saved to your Google account and available on your signed-in devices.</p>
         <div class="my-files-toolbar">
             <button type="button" class="secondary-btn" id="myFilesSearchToggle">🔎 Search</button>
             <input type="search" id="myFilesSearch" class="hidden" placeholder="Search files by name..." aria-label="Search My Files">
@@ -1343,10 +1343,12 @@ aria-modal="true" aria-labelledby="accountTitle">
             </p>
 
             <p>
-                Files selected for operations such as merging, splitting,
-                rotating, converting and scanning are processed locally
-                in your browser. They are not intentionally uploaded to
-                our servers by these tools.
+                Files selected for PDF operations are processed locally in
+                your browser. If you are signed in with Google and choose
+                to download a generated PDF or image, SnapPDF also saves a
+                copy to your private Firebase account storage so it can
+                appear in My Files on your other signed-in devices.
+                Files are not added to My Files while you are signed out.
             </p>
 
             <p>
@@ -1539,6 +1541,11 @@ if (!IS_PHONE_OR_TABLET) {
 }
 
 function openTool(tool) {
+
+    if (tool === "myFiles" && !window.snapPdfCurrentUser) {
+        if (typeof window.openAccount === "function") window.openAccount();
+        return;
+    }
 
     if (tool === "scan" && !IS_PHONE_OR_TABLET) {
         return;
@@ -1743,7 +1750,7 @@ let pdfProgressTimer = null;
 const imageResults = {};
 
 async function showImageResult(key, blobs, defaultNames, messageId, successMessage) {
-    showPdfCreationOverlay();
+    showPdfCreationOverlay("Image is Splitting...");
     await new Promise(resolve => setTimeout(resolve, 5000));
     hidePdfCreationOverlay();
     imageResults[key] = {
@@ -1817,7 +1824,9 @@ function downloadImageResult(key) {
     setMessage(result.messageId, result.blobs.length === 1 ? "Image download started." : `${result.blobs.length} images are downloading.`);
 }
 
-function showPdfCreationOverlay() {
+function showPdfCreationOverlay(statusText = "PDF is Preparing...") {
+    const status = document.getElementById("pdfCreationStatus");
+    if (status) status.textContent = statusText;
     const overlay = document.getElementById("pdfCreationOverlay");
     const fill = document.getElementById("pdfCreationFill");
     const track = overlay.querySelector(".pdf-creation-track");
@@ -1861,6 +1870,8 @@ function hidePdfCreationOverlay() {
     overlay.classList.add("hidden");
     fill.style.width = "0%";
     percentage.textContent = "0%";
+    const status = document.getElementById("pdfCreationStatus");
+    if (status) status.textContent = "PDF is Preparing...";
 }
 
 async function showPDFResult(key, blobs, defaultNames, messageId, successMessage) {
@@ -1930,49 +1941,25 @@ function downloadResult(key) {
     }
 }
 
-/* MY FILES: browser-persistent library for files downloaded through SnapPDF. */
-const MY_FILES_DB = "SnapPDFMyFiles";
-const MY_FILES_STORE = "files";
-let myFilesDbPromise = null;
+/* MY FILES: account-based cloud library. Files are private to the signed-in Google UID. */
 let myFilePreviewUrl = null;
-
-function openMyFilesDB() {
-    if (myFilesDbPromise) return myFilesDbPromise;
-    myFilesDbPromise = new Promise((resolve, reject) => {
-        const request = indexedDB.open(MY_FILES_DB, 1);
-        request.onupgradeneeded = () => {
-            const db = request.result;
-            if (!db.objectStoreNames.contains(MY_FILES_STORE)) db.createObjectStore(MY_FILES_STORE, { keyPath:"id", autoIncrement:true });
-        };
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-    });
-    return myFilesDbPromise;
-}
+let myFilesCache = [];
 
 async function saveMyFile(name, blob, type) {
+    const user = window.snapPdfCurrentUser;
+    if (!user || !window.snapPdfCloud || typeof window.snapPdfCloud.save !== "function") return;
     try {
-        const db = await openMyFilesDB();
-        await new Promise((resolve, reject) => {
-            const tx = db.transaction(MY_FILES_STORE, "readwrite");
-            tx.objectStore(MY_FILES_STORE).add({ name, blob, type:type || blob.type || "application/octet-stream", createdAt:Date.now() });
-            tx.oncomplete = resolve;
-            tx.onerror = () => reject(tx.error);
-            tx.onabort = () => reject(tx.error);
-        });
-        if (document.getElementById("myFiles").classList.contains("active")) renderMyFiles();
+        await window.snapPdfCloud.save(name, blob, type || blob.type || "application/octet-stream");
+        if (document.getElementById("myFiles")?.classList.contains("active")) await renderMyFiles();
     } catch (error) {
-        console.error("Could not save file in My Files:", error);
+        console.error("Could not save file to the account's My Files:", error);
+        alert("The file was downloaded, but it could not be saved to My Files. Check Firebase Storage and Firestore rules and try again.");
     }
 }
 
 async function getMyFiles() {
-    const db = await openMyFilesDB();
-    return new Promise((resolve, reject) => {
-        const request = db.transaction(MY_FILES_STORE, "readonly").objectStore(MY_FILES_STORE).getAll();
-        request.onsuccess = () => resolve(request.result || []);
-        request.onerror = () => reject(request.error);
-    });
+    if (!window.snapPdfCurrentUser || !window.snapPdfCloud) return [];
+    return await window.snapPdfCloud.list();
 }
 
 async function renderMyFiles() {
@@ -1980,10 +1967,17 @@ async function renderMyFiles() {
     const message = document.getElementById("myFilesMessage");
     const query = (document.getElementById("myFilesSearch").value || "").trim().toLowerCase();
     grid.innerHTML = "";
+    if (!window.snapPdfCurrentUser) {
+        message.textContent = "Please sign in with Google to access your My Files.";
+        return;
+    }
+    message.textContent = "Loading your cloud files...";
     try {
         const files = await getMyFiles();
-        const filtered = files.filter(file => file.name.toLowerCase().includes(query)).sort((a,b) => b.createdAt-a.createdAt);
-        message.textContent = filtered.length ? `${filtered.length} file(s)` : (query ? "No files match your search." : "No downloaded files yet. Download a PDF or image from SnapPDF and it will appear here.");
+        myFilesCache = files;
+        const filtered = files.filter(file => (file.name || "").toLowerCase().includes(query))
+            .sort((a,b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        message.textContent = filtered.length ? `${filtered.length} file(s)` : (query ? "No files match your search." : "No saved files yet. Download a PDF or image while signed in to save it here.");
         filtered.forEach(file => {
             const card = document.createElement("div");
             card.className = "my-file-card";
@@ -1993,7 +1987,7 @@ async function renderMyFiles() {
             const isImage = (file.type || "").startsWith("image/");
             if (isImage) {
                 const img = document.createElement("img");
-                img.src = URL.createObjectURL(file.blob);
+                img.src = file.url;
                 img.alt = file.name;
                 thumb.appendChild(img);
             } else thumb.textContent = "📄";
@@ -2002,13 +1996,21 @@ async function renderMyFiles() {
             name.textContent = file.name;
             const type = document.createElement("div");
             type.className = "my-file-type";
-            type.textContent = isImage ? "Image" : "PDF";
+            type.textContent = isImage ? "Image · Cloud saved" : "PDF · Cloud saved";
+            const actions = document.createElement("div");
+            actions.className = "my-file-actions";
             const edit = document.createElement("button");
             edit.className = "secondary-btn my-file-edit";
             edit.type = "button";
             edit.textContent = "✏️ Edit name";
             edit.addEventListener("click", event => { event.stopPropagation(); renameMyFile(file.id, file.name); });
-            card.append(thumb, name, type, edit);
+            const remove = document.createElement("button");
+            remove.className = "secondary-btn my-file-edit my-file-delete";
+            remove.type = "button";
+            remove.textContent = "🗑 Delete";
+            remove.addEventListener("click", event => { event.stopPropagation(); deleteMyFile(file.id, file.name); });
+            actions.append(edit, remove);
+            card.append(thumb, name, type, actions);
             let holdTimer = null;
             let longPressed = false;
             card.addEventListener("pointerdown", () => {
@@ -2022,7 +2024,18 @@ async function renderMyFiles() {
         });
     } catch (error) {
         console.error(error);
-        message.textContent = "My Files could not be opened in this browser. Please check that site storage is enabled.";
+        message.textContent = "My Files could not be loaded. Check your internet connection and Firebase security rules.";
+    }
+}
+
+async function deleteMyFile(id, fileName) {
+    if (!window.confirm(`Delete "${fileName}" from your SnapPDF account on all devices?`)) return;
+    try {
+        await window.snapPdfCloud.delete(id);
+        await renderMyFiles();
+    } catch (error) {
+        console.error("Could not delete cloud file:", error);
+        alert("Could not delete this file. Please try again.");
     }
 }
 
@@ -2034,34 +2047,52 @@ async function renameMyFile(id, oldName) {
     const extension = oldName.match(/\.[^.]+$/)?.[0] || "";
     const newName = clean.toLowerCase().endsWith(extension.toLowerCase()) ? clean : clean + extension;
     try {
-        const db = await openMyFilesDB();
-        await new Promise((resolve, reject) => {
-            const tx = db.transaction(MY_FILES_STORE, "readwrite");
-            const store = tx.objectStore(MY_FILES_STORE);
-            const req = store.get(id);
-            req.onsuccess = () => { if (req.result) { req.result.name = newName; store.put(req.result); } };
-            tx.oncomplete = resolve;
-            tx.onerror = () => reject(tx.error);
-        });
-        renderMyFiles();
-    } catch (error) { console.error(error); alert("Could not rename this file."); }
+        await window.snapPdfCloud.rename(id, newName);
+        await renderMyFiles();
+    } catch (error) { console.error(error); alert("Could not rename this file in your account."); }
 }
+
+window.setMyFilesAuthState = async function(user) {
+    window.snapPdfCurrentUser = user || null;
+    const button = document.getElementById("myFilesBtn");
+    if (button) {
+        button.disabled = !user;
+        button.setAttribute("aria-disabled", user ? "false" : "true");
+        button.title = user ? "Open your account's cloud files" : "Sign in to use My Files";
+    }
+    if (!user) {
+        // Remove this browser's transient view/cache on sign-out. Cloud copies remain
+        // attached to the UID so the same Google account can restore them next time.
+        myFilesCache = [];
+        try { indexedDB.deleteDatabase("SnapPDFMyFiles"); } catch (error) { console.warn("Could not clear legacy local My Files data:", error); }
+        if (myFilePreviewUrl) { URL.revokeObjectURL(myFilePreviewUrl); myFilePreviewUrl = null; }
+        closeMyFilePreview();
+        const grid = document.getElementById("myFilesGrid");
+        if (grid) grid.innerHTML = "";
+        const msg = document.getElementById("myFilesMessage");
+        if (msg) msg.textContent = "Sign in with Google to access your private files.";
+        const active = document.getElementById("myFiles");
+        if (active?.classList.contains("active")) active.classList.remove("active");
+    } else if (document.getElementById("myFiles")?.classList.contains("active")) {
+        await renderMyFiles();
+    }
+};
 
 function openMyFile(file) {
     const modal = document.getElementById("myFilePreview");
     const content = document.getElementById("myFilePreviewContent");
     document.getElementById("myFilePreviewTitle").textContent = file.name;
     content.innerHTML = "";
-    if (myFilePreviewUrl) URL.revokeObjectURL(myFilePreviewUrl);
-    myFilePreviewUrl = URL.createObjectURL(file.blob);
+    if (myFilePreviewUrl) { URL.revokeObjectURL(myFilePreviewUrl); myFilePreviewUrl = null; }
+    const fileUrl = file.url;
     if ((file.type || "").startsWith("image/")) {
         const img = document.createElement("img");
-        img.src = myFilePreviewUrl;
+        img.src = fileUrl;
         img.alt = file.name;
         content.appendChild(img);
     } else {
         const frame = document.createElement("iframe");
-        frame.src = myFilePreviewUrl;
+        frame.src = fileUrl;
         frame.title = file.name;
         content.appendChild(frame);
     }
@@ -2776,697 +2807,3 @@ function startCrop() {
         );
 
         return;
-    }
-
-    destroyCropper();
-
-    normalScanButtons.classList.add("hidden");
-
-    cropEditor.classList.remove("hidden");
-
-    cropper = new Cropper(scanPreview, {
-
-        viewMode:1,
-        dragMode:"crop",
-        autoCropArea:0.9,
-        responsive:true,
-        restore:false,
-        guides:true,
-        center:true,
-        highlight:true,
-        movable:true,
-        zoomable:true,
-        rotatable:false,
-        scalable:false,
-        background:false
-    });
-
-    setMessage(
-        "scanMessage",
-        "Adjust the red cropping lines directly on your photo. Press Save or Revert."
-    );
-}
-
-/* SAVE CROP */
-
-async function saveCrop() {
-
-    if (!cropper || !pendingPhoto) {
-
-        setMessage("scanMessage", "Please select a crop area first.");
-
-        return;
-    }
-
-    try {
-
-        setMessage("scanMessage", "Saving cropped image...");
-
-        const canvas = cropper.getCroppedCanvas({
-
-            maxWidth:3000,
-            maxHeight:3000,
-            imageSmoothingEnabled:true,
-            imageSmoothingQuality:"high"
-        });
-
-        if (!canvas) {
-
-            setMessage("scanMessage", "Could not crop this image. Please try again.");
-
-            return;
-        }
-
-        const blob = await new Promise(resolve => {
-
-            canvas.toBlob(resolve, "image/jpeg", 0.92);
-        });
-
-        if (!blob) {
-
-            setMessage("scanMessage", "Could not save the cropped image.");
-
-            return;
-        }
-
-        const croppedFile = new File(
-            [blob],
-            "SnapPDF-Cropped-Photo.jpg",
-            {type:"image/jpeg"}
-        );
-
-        destroyCropper();
-
-        pendingPhoto = croppedFile;
-
-        showPendingPhoto(croppedFile);
-
-        cropEditor.classList.add("hidden");
-
-        normalScanButtons.classList.remove("hidden");
-
-        setMessage(
-            "scanMessage",
-            "Cropped image saved. Press OK to accept this photo."
-        );
-
-    } catch(error) {
-
-        console.error(error);
-
-        setMessage("scanMessage", "Unable to save the cropped image.");
-    }
-}
-
-/* REVERT CROP */
-
-function revertCrop() {
-
-    destroyCropper();
-
-    pendingPhoto = originalPendingPhoto;
-
-    showPendingPhoto(originalPendingPhoto);
-
-    cropEditor.classList.add("hidden");
-
-    normalScanButtons.classList.remove("hidden");
-
-    setMessage(
-        "scanMessage",
-        "Original photo restored. You can crop it again or press OK."
-    );
-}
-
-/* ACCEPT PHOTO */
-
-function acceptScanPhoto() {
-    if (!pendingPhoto) return;
-
-    destroyCropper();
-    scannedPhotos.push(pendingPhoto);
-    pendingPhoto = null;
-    originalPendingPhoto = null;
-
-    scanPreview.removeAttribute("src");
-    clearPreviewURL();
-    scanReview.classList.add("hidden");
-    cropEditor.classList.add("hidden");
-    normalScanButtons.classList.remove("hidden");
-
-    scanActions.classList.remove("hidden");
-    showCreateSlider("scanCreateSlider", true);
-    startScanBtn.classList.add("hidden");
-
-    if (scannedPhotos.length >= MAX_SCANS) {
-        setMessage(
-            "scanMessage",
-            "100 photos accepted. Slide to create your PDF."
-        );
-        return;
-    }
-
-    setMessage(
-        "scanMessage",
-        `Photo ${scannedPhotos.length} accepted. Opening camera for the next page...`
-    );
-
-    // Open the next camera capture directly from the user's OK-button action.
-    // There is no separate Add Another Photo button.
-    openScanner();
-}
-
-/* RETRY PHOTO */
-
-function retryScanPhoto() {
-
-    destroyCropper();
-
-    pendingPhoto = null;
-
-    originalPendingPhoto = null;
-
-    scanPreview.removeAttribute("src");
-
-    clearPreviewURL();
-
-    scanReview.classList.add("hidden");
-
-    cropEditor.classList.add("hidden");
-
-    normalScanButtons.classList.remove("hidden");
-
-    startScanBtn.classList.remove("hidden");
-
-    setMessage(
-        "scanMessage",
-        "Photo discarded. Opening camera again..."
-    );
-
-    setTimeout(openScanner, 300);
-}
-
-/* IMAGE CONVERSION */
-
-async function convertImageToJpeg(file) {
-
-    return new Promise((resolve, reject) => {
-
-        const url = URL.createObjectURL(file);
-
-        const img = new Image();
-
-        img.onload = function() {
-
-            try {
-
-                const canvas = document.createElement("canvas");
-
-                canvas.width = img.naturalWidth;
-
-                canvas.height = img.naturalHeight;
-
-                const ctx = canvas.getContext("2d");
-
-                ctx.fillStyle = "#ffffff";
-
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-                ctx.drawImage(img, 0, 0);
-
-                canvas.toBlob(blob => {
-
-                    URL.revokeObjectURL(url);
-
-                    if (blob) resolve(blob);
-
-                    else reject(new Error("Image conversion failed"));
-
-                }, "image/jpeg", 0.85);
-
-            } catch(error) {
-
-                URL.revokeObjectURL(url);
-
-                reject(error);
-            }
-        };
-
-        img.onerror = function() {
-
-            URL.revokeObjectURL(url);
-
-            reject(new Error("Could not read image"));
-        };
-
-        img.src = url;
-    });
-}
-
-/* SLIDE TO CREATE SCANNED PDF */
-
-setupCreateSlider("scanCreateSlider", createScannedPDF, () =>
-    scannedPhotos.length >= 1 && !isCreatingScannedPDF
-);
-
-/* CREATE SCANNED PDF */
-
-async function createScannedPDF() {
-
-    if (!checkPDFLibrary()) return;
-
-    if (scannedPhotos.length < 1) {
-
-        setMessage(
-            "scanMessage",
-            "Please accept at least 1 photo before creating a PDF."
-        );
-
-        return;
-    }
-
-    if (isCreatingScannedPDF) return;
-
-    isCreatingScannedPDF = true;
-
-    startScanBtn.classList.add("hidden");
-
-    try {
-
-        setMessage("scanMessage", "Creating your scanned PDF...");
-
-        const pdf = await PDFLib.PDFDocument.create();
-
-        for (const file of scannedPhotos) {
-
-            let image;
-
-            let bytes = await file.arrayBuffer();
-
-            if (
-                file.type === "image/jpeg" ||
-                file.type === "image/jpg"
-            ) {
-
-                image = await pdf.embedJpg(bytes);
-
-            } else if (file.type === "image/png") {
-
-                image = await pdf.embedPng(bytes);
-
-            } else {
-
-                const jpegBlob = await convertImageToJpeg(file);
-
-                bytes = await jpegBlob.arrayBuffer();
-
-                image = await pdf.embedJpg(bytes);
-            }
-
-            const maxWidth = 595;
-
-            const maxHeight = 842;
-
-            const scale = Math.min(
-                maxWidth / image.width,
-                maxHeight / image.height,
-                1
-            );
-
-            const width = image.width * scale;
-
-            const height = image.height * scale;
-
-            const page = pdf.addPage([maxWidth, maxHeight]);
-
-            page.drawImage(image, {
-
-                x:(maxWidth - width) / 2,
-                y:(maxHeight - height) / 2,
-                width:width,
-                height:height
-            });
-        }
-
-        const output = await pdf.save();
-
-        await showPDFResult(
-            "scan",
-            new Blob([output], {type:"application/pdf"}),
-            "SnapPDF-Scanned-Document.pdf",
-            "scanMessage",
-            "Your scanned PDF is ready. You can view it now."
-        );
-
-    } catch(error) {
-
-        console.error(error);
-
-        setMessage(
-            "scanMessage",
-            "Unable to create PDF. Please try again."
-        );
-
-    } finally {
-
-        isCreatingScannedPDF = false;
-
-        if (scannedPhotos.length < MAX_SCANS) {
-
-            startScanBtn.classList.remove("hidden");
-        }
-    }
-}
-
-</script>
-
-<script type="module">
-
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-
-import {
-    getAuth,
-    GoogleAuthProvider,
-    signInWithPopup,
-    signOut,
-    onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-
-import {
-    getFirestore,
-    doc,
-    setDoc,
-    serverTimestamp
-} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
-
-/* FIREBASE WEB APP CONFIGURATION */
-
-const firebaseConfig = {
-    apiKey: "AIzaSyCgzjNcK06U9N-tQi2riAzVOfXGkUIR4VE",
-    authDomain: "snappdf-48787.firebaseapp.com",
-    projectId: "snappdf-48787",
-    storageBucket: "snappdf-48787.firebasestorage.app",
-    messagingSenderId: "780748862816",
-    appId: "1:780748862816:web:4ceb03a6bdc35937f09a05"
-};
-
-const accountModal = document.getElementById("accountModal");
-
-const accountButton = document.getElementById("accountBtn");
-
-const googleButton = document.getElementById("googleLoginBtn");
-
-const signedOutOptions = document.getElementById("signedOutOptions");
-
-const signedInOptions = document.getElementById("signedInOptions");
-
-const accountMessage = document.getElementById("accountMessage");
-
-const signedInEmail = document.getElementById("signedInEmail");
-
-let auth = null;
-
-let db = null;
-
-function setAccountMessage(message) {
-    accountMessage.textContent = message;
-}
-
-window.openAccount = function() {
-
-    accountModal.classList.remove("hidden");
-};
-
-window.closeAccount = function() {
-
-    accountModal.classList.add("hidden");
-};
-
-window.signInWithGoogle = async function() {
-
-    if (!auth) {
-
-        setAccountMessage("Firebase could not initialize. Please check the Firebase configuration and reload the page.");
-
-        return;
-    }
-
-    try {
-
-        googleButton.disabled = true;
-
-        googleButton.textContent = "Connecting to Google...";
-
-        const provider = new GoogleAuthProvider();
-
-        provider.setCustomParameters({
-            prompt: "select_account"
-        });
-
-        await signInWithPopup(auth, provider);
-
-        setAccountMessage("Google sign-in successful.");
-
-    } catch (error) {
-
-        console.error("Google sign-in error:", error);
-
-        setAccountMessage("Google sign-in failed: " + (error.message || "Please try again."));
-
-    } finally {
-
-        googleButton.disabled = false;
-
-        googleButton.innerHTML = `
-            <svg class="google-logo" viewBox="0 0 48 48" aria-hidden="true">
-                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.73 7.18l7.66 5.94c4.47-4.13 7.11-10.2 7.11-17.59z"/>
-                <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/>
-                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.86l-7.66-5.94c-2.13 1.43-4.86 2.28-8.24 2.28-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48z"/>
-            </svg>
-            Continue with Google`;
-    }
-};
-
-window.signOutUser = async function() {
-
-    if (!auth) return;
-
-    try {
-
-        await signOut(auth);
-
-        setAccountMessage("You have signed out.");
-
-    } catch (error) {
-
-        console.error("Sign-out error:", error);
-
-        setAccountMessage("Sign-out failed: " + (error.message || "Please try again."));
-    }
-};
-
-try {
-
-    const app = initializeApp(firebaseConfig);
-
-    auth = getAuth(app);
-
-    db = getFirestore(app);
-
-    onAuthStateChanged(auth, async user => {
-
-        if (user) {
-
-            accountButton.textContent = "👤 Account";
-
-            signedOutOptions.classList.add("hidden");
-
-            signedInOptions.classList.remove("hidden");
-
-            signedInEmail.textContent = user.email || user.displayName || "Signed in";
-
-            setAccountMessage("Signed in with Google. Syncing your account profile...");
-
-            try {
-
-                await setDoc(doc(db, "users", user.uid), {
-
-                    uid: user.uid,
-
-                    displayName: user.displayName || "",
-
-                    email: user.email || "",
-
-                    photoURL: user.photoURL || "",
-
-                    provider: "google.com",
-
-                    lastLogin: serverTimestamp()
-
-                }, { merge: true });
-
-                setAccountMessage("Your Google account profile has been saved in Firestore.");
-
-            } catch (error) {
-
-                console.error("Firestore profile error:", error);
-
-                setAccountMessage("You are signed in, but your profile could not be saved. Check your Firestore security rules.");
-            }
-
-        } else {
-
-            accountButton.textContent = "👤 Login";
-
-            signedOutOptions.classList.remove("hidden");
-
-            signedInOptions.classList.add("hidden");
-
-            signedInEmail.textContent = "";
-
-            setAccountMessage("Your PDF tools are available without signing in. Sign in with Google to save your account profile.");
-        }
-    });
-
-} catch (error) {
-
-    console.error("Firebase initialization error:", error);
-
-    setAccountMessage("Firebase initialization failed. Please check your Firebase Web App configuration.");
-
-    googleButton.disabled = true;
-}
-
-accountModal.addEventListener("click", event => {
-
-    if (event.target === accountModal) {
-        window.closeAccount();
-    }
-});
-
-document.addEventListener("keydown", event => {
-
-    if (event.key === "Escape") {
-        window.closeAccount();
-        closeMyFilePreview();
-    }
-});
-
-</script>
-
-<script>
-/* SNAPPDF OPENING INTRO - WORKS WITH OR WITHOUT THE WEB ANIMATIONS API */
-(function runSnapPDFIntro() {
-    var overlay = document.getElementById("introOverlay");
-    var animatedLogo = document.getElementById("introLogo");
-    var originalLogo = document.querySelector("header .logo");
-
-    /* Wait for all seven letters to finish dropping. */
-    var letterDropTime = 1500;
-
-    /* Keep the completed logo in the centre for 3 seconds. */
-    var holdTime = 3000;
-
-    var moveTime = 1600;
-    var fallbackTimer = null;
-
-    function finishIntro() {
-        if (fallbackTimer !== null) {
-            window.clearTimeout(fallbackTimer);
-            fallbackTimer = null;
-        }
-        if (overlay && overlay.parentNode) {
-            overlay.parentNode.removeChild(overlay);
-        }
-        document.body.classList.remove("intro-running");
-        if (originalLogo) {
-            originalLogo.style.visibility = "visible";
-        }
-    }
-
-    if (!overlay || !animatedLogo || !originalLogo) {
-        finishIntro();
-        return;
-    }
-
-    function moveLogo() {
-        if (!overlay || !animatedLogo || !originalLogo) {
-            finishIntro();
-            return;
-        }
-
-        /* Measure the real header logo after the page has laid out. */
-        var targetRect = originalLogo.getBoundingClientRect();
-        var logoRect = animatedLogo.getBoundingClientRect();
-
-        if (!targetRect.width || !targetRect.height || !logoRect.width || !logoRect.height) {
-            finishIntro();
-            return;
-        }
-
-        var targetX = targetRect.left + targetRect.width / 2 - window.innerWidth / 2;
-        var targetY = targetRect.top + targetRect.height / 2 - window.innerHeight / 2;
-        var scale = Math.min(targetRect.width / logoRect.width, 1);
-        var finalTransform = "translate3d(" + targetX + "px," + targetY + "px,0) scale(" + scale + ")";
-
-        /* Preferred path: Web Animations API. */
-        if (typeof animatedLogo.animate === "function") {
-            try {
-                var animation = animatedLogo.animate([
-                    { transform: "translate3d(0,0,0) scale(1)" },
-                    { transform: finalTransform }
-                ], {
-                    duration: moveTime,
-                    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-                    fill: "forwards"
-                });
-                animation.onfinish = finishIntro;
-                animation.oncancel = finishIntro;
-                fallbackTimer = window.setTimeout(finishIntro, moveTime + 700);
-                return;
-            } catch (e) {
-                /* Continue with CSS transition fallback below. */
-            }
-        }
-
-        /* Fallback for browsers without Web Animations API support. */
-        animatedLogo.style.transition = "none";
-        animatedLogo.style.transform = "translate3d(0,0,0) scale(1)";
-
-        window.requestAnimationFrame(function () {
-            window.requestAnimationFrame(function () {
-                animatedLogo.style.webkitTransition = "-webkit-transform " + moveTime + "ms cubic-bezier(0.22, 1, 0.36, 1)";
-                animatedLogo.style.transition = "transform " + moveTime + "ms cubic-bezier(0.22, 1, 0.36, 1)";
-                animatedLogo.style.webkitTransform = finalTransform;
-                animatedLogo.style.transform = finalTransform;
-            });
-        });
-
-        fallbackTimer = window.setTimeout(finishIntro, moveTime + 250);
-    }
-
-    /* Start the 3-second hold after the letter-drop animation completes. */
-    window.setTimeout(function () {
-
-        /* Allow fonts and layout to settle before measuring the header. */
-        if (document.fonts && document.fonts.ready) {
-            document.fonts.ready.then(function () {
-                window.requestAnimationFrame(function () {
-                    window.requestAnimationFrame(moveLogo);
-                });
-            }, function () {
-                window.requestAnimationFrame(moveLogo);
-            });
-        } else {
-            window.requestAnimationFrame(function () {
-                window.requestAnimationFrame(moveLogo);
-            });
-        }
-
-    }, letterDropTime + holdTime);
-})();
-</script>
-
-</body>
-</html>
