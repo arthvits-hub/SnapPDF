@@ -42,10 +42,16 @@ body.dark {
     --shadow:0 8px 25px rgba(0,0,0,0.2);
 }
 
-- {
+* {
     box-sizing:border-box;
     margin:0;
     padding:0;
+}
+
+html, body {
+    width:100%;
+    max-width:100%;
+    overflow-x:hidden;
 }
 
 body {
@@ -574,6 +580,11 @@ footer strong {
     color:var(--text);
     font-weight:700;
 }
+.pdf-side-preview-actions {
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
 .pdf-side-preview-close {
     border:0;
     border-radius:8px;
@@ -582,6 +593,18 @@ footer strong {
     color:#fff;
     font-weight:700;
     cursor:pointer;
+}
+.pdf-side-preview-cancel {
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:7px 11px;
+    background:var(--card);
+    color:var(--text);
+    font-weight:700;
+    cursor:pointer;
+}
+.pdf-side-preview-cancel:hover {
+    border-color:var(--primary);
 }
 .pdf-side-preview iframe {
     width:100%;
@@ -634,7 +657,7 @@ footer strong {
         padding:7px;
     }
     .pdf-side-preview-header { font-size:12px; }
-    .pdf-side-preview-close { padding:6px 8px; font-size:12px; }
+    .pdf-side-preview-close, .pdf-side-preview-cancel { padding:6px 8px; font-size:12px; }
 }
 
 /* Full-screen PDF preparation display */
@@ -1032,7 +1055,10 @@ body.intro-running header .logo {
 <div id="pdfSidePreview" class="pdf-side-preview hidden" aria-label="PDF preview">
     <div class="pdf-side-preview-header">
         <span id="pdfSidePreviewTitle">PDF Preview</span>
-        <button type="button" class="pdf-side-preview-close" onclick="closePdfSidePreview()" aria-label="Close PDF preview">✕ Close</button>
+        <div class="pdf-side-preview-actions">
+            <button type="button" class="pdf-side-preview-cancel hidden" id="pdfSidePreviewCancelBtn" onclick="cancelScanFromPreview()" aria-label="Cancel scan">✕ Cancel</button>
+            <button type="button" class="pdf-side-preview-close" onclick="closePdfSidePreview()" aria-label="Close PDF preview">✕ Close</button>
+        </div>
     </div>
     <iframe id="pdfSidePreviewFrame" title="PDF preview"></iframe>
     <div id="pdfSidePreviewPages" class="pdf-mobile-pages hidden" aria-label="PDF pages"></div>
@@ -1638,6 +1664,7 @@ let activePdfPreviewUrl = null;
 let activeImagePreviewUrls = [];
 let activePdfDocument = null;
 let mobilePdfRenderToken = 0;
+let activePreviewKey = null;
 
 async function renderPdfForMobile(blob) {
     const pagesContainer = document.getElementById("pdfSidePreviewPages");
@@ -1700,10 +1727,11 @@ async function renderPdfForMobile(blob) {
     }
 }
 
-function openSinglePdfBlobPreview(blob, title) {
+function openSinglePdfBlobPreview(blob, title, showScanCancel) {
     closePdfSidePreview();
     const preview = document.getElementById("pdfSidePreview");
     document.getElementById("pdfSidePreviewTitle").textContent = title || "PDF Preview";
+    document.getElementById("pdfSidePreviewCancelBtn").classList.toggle("hidden", !showScanCancel);
     document.getElementById("pdfSidePreviewImages").classList.add("hidden");
     preview.classList.toggle("pdf-preview-mobile-fullscreen", IS_PHONE_OR_TABLET);
     preview.classList.remove("hidden");
@@ -1726,6 +1754,7 @@ function openImagesSidePreview(blobs, names) {
     const imagesContainer = document.getElementById("pdfSidePreviewImages");
 
     document.getElementById("pdfSidePreviewTitle").textContent = "Image Preview";
+    document.getElementById("pdfSidePreviewCancelBtn").classList.add("hidden");
     frame.classList.add("hidden");
     pagesContainer.classList.add("hidden");
     imagesContainer.innerHTML = "";
@@ -1759,18 +1788,31 @@ function openPdfSidePreview(key) {
 
     if (result.kind === "image") {
         openImagesSidePreview(result.blobs, result.defaultNames);
+        activePreviewKey = key;
         return;
     }
 
-    openSinglePdfBlobPreview(result.blobs[0], "PDF Preview");
+    openSinglePdfBlobPreview(result.blobs[0], "PDF Preview", key === "scan");
+    activePreviewKey = key;
+}
+
+function cancelScanFromPreview() {
+    closePdfSidePreview();
+    const scanResultPanel = document.getElementById("scanPdfResult");
+    if (scanResultPanel) scanResultPanel.classList.add("hidden");
+    delete pdfResults["scan"];
+    cancelScan();
 }
 
 function closePdfSidePreview() {
     mobilePdfRenderToken++;
+    activePreviewKey = null;
     const preview = document.getElementById("pdfSidePreview");
     const frame = document.getElementById("pdfSidePreviewFrame");
     const pagesContainer = document.getElementById("pdfSidePreviewPages");
     const imagesContainer = document.getElementById("pdfSidePreviewImages");
+    const cancelBtn = document.getElementById("pdfSidePreviewCancelBtn");
+    if (cancelBtn) cancelBtn.classList.add("hidden");
     if (frame) {
         frame.src = "about:blank";
         frame.classList.remove("hidden");
@@ -3087,11 +3129,11 @@ function revertCrop() {
 
 /* ACCEPT PHOTO */
 
-function acceptScanPhoto() {
+async function acceptScanPhoto() {
     if (!pendingPhoto) return;
 
+    const acceptedPhoto = pendingPhoto;
     destroyCropper();
-    scannedPhotos.push(pendingPhoto);
     pendingPhoto = null;
     originalPendingPhoto = null;
 
@@ -3100,6 +3142,12 @@ function acceptScanPhoto() {
     scanReview.classList.add("hidden");
     cropEditor.classList.add("hidden");
     normalScanButtons.classList.remove("hidden");
+
+    // Copy photo bytes into an independent Blob so subsequent camera captures never overwrite it.
+    const buffer = await acceptedPhoto.arrayBuffer();
+    const savedBlob = new Blob([buffer], { type: acceptedPhoto.type || "image/jpeg" });
+    savedBlob.name = `SnapPDF-Scan-${scannedPhotos.length + 1}.jpg`;
+    scannedPhotos.push(savedBlob);
 
     scanActions.classList.remove("hidden");
     showCreateSlider("scanCreateSlider", true);
@@ -3118,8 +3166,7 @@ function acceptScanPhoto() {
         `Photo ${scannedPhotos.length} accepted. Opening camera for the next page...`
     );
 
-    // Open the next camera capture directly from the user's OK-button action.
-    // There is no separate Add Another Photo button.
+    // Open the next camera capture directly after storing the current photo bytes.
     openScanner();
 }
 
