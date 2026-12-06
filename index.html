@@ -1713,31 +1713,21 @@ function makePdfResultPanel(key, messageId) {
         panel = document.createElement("div");
         panel.id = key + "PdfResult";
         panel.className = "pdf-result hidden";
-        const showDownloadSlider = key === "merge" || (IS_PHONE_OR_TABLET && key === "jpg");
-        const downloadSlider = showDownloadSlider ? `
-            <div class="slide-create" id="${key}DownloadSliderWrap">
-                <label>Slide to Download PDF</label>
-                <div class="slide-control download-slide-control" id="${key}DownloadSlider" role="slider" tabindex="0"
-                     aria-label="Slide to download PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <div class="slide-control-fill"></div>
-                    <span class="slide-control-text">Slide to Download PDF</span>
-                    <div class="slide-control-thumb">›</div>
-                </div>
-                <p class="slide-hint">Slide completely to the right to download your PDF.</p>
-            </div>` : "";
+        // Use a normal button for every PDF download. A slider can accidentally
+        // fire again on touch devices while the user is scrolling the page.
         panel.innerHTML = `
             <p class="pdf-ready-title">Your PDF is ready!</p>
             <button type="button" class="primary-btn" id="${key}ViewPdfBtn">👁 See PDF</button>
-            ${downloadSlider}`;
+            <button type="button" class="primary-btn" id="${key}DownloadBtn" aria-label="Download PDF">⬇ Download PDF</button>`;
         message.insertAdjacentElement("afterend", panel);
         document.getElementById(key + "ViewPdfBtn").addEventListener("click", () => {
             openPdfSidePreview(key);
         });
-        if (downloadSlider) {
-            setupCreateSlider(key + "DownloadSlider", () => downloadResult(key), () =>
-                Boolean(pdfResults[key] && pdfResults[key].blobs && pdfResults[key].blobs.length)
-            );
-        }
+        document.getElementById(key + "DownloadBtn").addEventListener("click", () => {
+            if (pdfResults[key] && pdfResults[key].blobs && pdfResults[key].blobs.length) {
+                downloadResult(key);
+            }
+        });
     }
     return panel;
 }
