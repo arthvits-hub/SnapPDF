@@ -3107,8 +3107,7 @@ function acceptScanPhoto() {
     cropEditor.classList.add("hidden");
     normalScanButtons.classList.remove("hidden");
 
-    // Store synchronously first so user gesture stays active for opening camera next,
-    // and copy bytes into an independent Uint8Array buffer so earlier photos never get overwritten.
+    // Copy bytes into an independent Uint8Array buffer so earlier photos never get overwritten.
     const entry = {
         file: acceptedPhoto,
         bytes: null,
@@ -3134,11 +3133,8 @@ function acceptScanPhoto() {
 
     setMessage(
         "scanMessage",
-        `${scannedPhotos.length} photo(s) saved. Capture next photo or slide to create PDF.`
+        `${scannedPhotos.length} photo(s) saved. Tap "+ Next Photo" to capture more or slide to create PDF.`
     );
-
-    // Open the next camera capture synchronously inside the user's tap gesture.
-    openScanner();
 }
 
 /* RETRY PHOTO */
