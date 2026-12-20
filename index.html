@@ -2,3665 +2,550 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#8B0000">
-
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
 <title>SnapPDF - All PDF Tools</title>
-
-<!-- PURPLE S FAVICON -->
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='23' fill='white'/%3E%3Ctext x='50' y='73' font-family='Arial,sans-serif' font-size='76' font-weight='900' text-anchor='middle' fill='%236558e8'%3ES%3C/text%3E%3C/svg%3E">
-
-<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='26' fill='%23b3122e'/%3E%3Ctext x='50' y='73' font-family='Arial' font-size='70' font-weight='900' text-anchor='middle' fill='white'%3ES%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
-
 <style>
-:root {
-    --bg:#f4f7fb;
-    --card:#ffffff;
-    --text:#202638;
-    --muted:#667085;
-    --primary:#8B0000;
-    --primary-hover:#6F0000;
-    --border:#e1e6ef;
-    --input:#ffffff;
-    --shadow:0 8px 25px rgba(20,30,60,0.06);
-}
-
-body.dark {
-    --bg:#10131e;
-    --card:#1a2030;
-    --text:#f3f5ff;
-    --muted:#a6aec2;
-    --primary:#8b80ff;
-    --primary-hover:#7165ed;
-    --border:#30394d;
-    --input:#222a3d;
-    --shadow:0 8px 25px rgba(0,0,0,0.2);
-}
-
-* {
-    box-sizing:border-box;
-    margin:0;
-    padding:0;
-}
-
-html, body {
-    width:100%;
-    max-width:100%;
-    overflow-x:hidden;
-}
-
-body {
-    background:var(--bg);
-    color:var(--text);
-    font-family:Arial, sans-serif;
-    min-height:100vh;
-    transition:background .25s,color .25s;
-}
-
-header {
-    width:100%;
-    background:var(--card);
-    border-bottom:1px solid var(--border);
-    padding:17px 5%;
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:15px;
-}
-
-.logo {
-    font-size:27px;
-    font-weight:800;
-    color:var(--text);
-    letter-spacing:-1px;
-}
-
-.logo span {
-    color:var(--primary);
-}
-
-.header-actions {
-    display:flex;
-    gap:10px;
-    align-items:center;
-}
-
-.small-btn {
-    border:1px solid var(--border);
-    background:var(--card);
-    color:var(--text);
-    padding:10px 14px;
-    border-radius:9px;
-    cursor:pointer;
-    font-weight:600;
-}
-
-.small-btn:hover {
-    border-color:var(--primary);
-}
-
-.hero {
-    text-align:center;
-    padding:55px 15px 35px;
-}
-
-.hero h1 {
-    font-size:36px;
-    margin-bottom:13px;
-}
-
-.hero h1 span {
-    color:var(--primary);
-}
-
-.hero p {
-    color:var(--muted);
-    font-size:16px;
-    line-height:1.6;
-}
-
-.container {
-    width:90%;
-    max-width:1150px;
-    margin:auto;
-}
-
-.tools-grid {
-    display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
-    gap:18px;
-    margin:20px 0 35px;
-}
-
-.tool-card {
-    background:var(--card);
-    border:1px solid var(--border);
-    border-radius:15px;
-    padding:23px 17px;
-    cursor:pointer;
-    box-shadow:var(--shadow);
-    transition:.2s;
-    text-align:center;
-}
-
-.tool-card:hover {
-    transform:translateY(-4px);
-    border-color:var(--primary);
-}
-
-.tool-card.scan-disabled {
-    opacity:0.38;
-    filter:grayscale(1);
-    cursor:not-allowed;
-}
-
-.tool-card.scan-disabled:hover {
-    transform:none;
-    border-color:var(--border);
-}
-
-.tool-icon {
-    font-size:34px;
-    margin-bottom:12px;
-}
-
-.tool-card h3 {
-    margin-bottom:8px;
-    font-size:17px;
-}
-
-.tool-card p {
-    font-size:13px;
-    color:var(--muted);
-    line-height:1.5;
-}
-
-.workspace {
-    display:none;
-    background:var(--card);
-    border:1px solid var(--border);
-    border-radius:16px;
-    padding:28px;
-    margin:25px 0 40px;
-    box-shadow:var(--shadow);
-}
-
-.workspace.active {
-    display:block;
-}
-
-.workspace h2 {
-    margin-bottom:10px;
-}
-
-.description {
-    color:var(--muted);
-    margin-bottom:22px;
-    line-height:1.5;
-}
-
-input[type="file"],
-input[type="number"],
-input[type="text"] {
-    width:100%;
-    padding:13px;
-    border:1px solid var(--border);
-    border-radius:9px;
-    background:var(--input);
-    color:var(--text);
-    margin:10px 0;
-}
-
-input[type="file"] {
-    cursor:pointer;
-}
-
-.primary-btn {
-    background:var(--primary);
-    color:white;
-    border:none;
-    padding:12px 19px;
-    border-radius:9px;
-    cursor:pointer;
-    font-size:14px;
-    font-weight:700;
-    margin:8px 5px 8px 0;
-}
-
-.primary-btn:hover {
-    background:var(--primary-hover);
-}
-
-.secondary-btn {
-    background:transparent;
-    color:var(--text);
-    border:1px solid var(--border);
-    padding:11px 17px;
-    border-radius:9px;
-    cursor:pointer;
-    font-weight:600;
-    margin:8px 5px 8px 0;
-}
-
-.secondary-btn:hover {
-    border-color:var(--primary);
-}
-
-.message {
-    margin-top:15px;
-    color:var(--muted);
-    font-size:14px;
-    line-height:1.5;
-    white-space:pre-line;
-}
-
-.file-list {
-    color:var(--muted);
-    font-size:14px;
-    margin:10px 0;
-    line-height:1.8;
-}
-
-.jpg-item-row {
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:12px;
-    padding:10px 12px;
-    margin:8px 0;
-    border:1px solid var(--border);
-    border-radius:10px;
-    background:var(--bg);
-}
-
-.jpg-item-info {
-    display:flex;
-    align-items:center;
-    gap:12px;
-    min-width:0;
-    flex:1;
-}
-
-.jpg-item-thumb {
-    width:52px;
-    height:52px;
-    object-fit:contain;
-    border-radius:7px;
-    border:1px solid var(--border);
-    background:var(--card);
-    flex:0 0 52px;
-}
-
-.jpg-item-name {
-    color:var(--text);
-    font-size:14px;
-    font-weight:600;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
-}
-
-.jpg-item-rotate-btn {
-    flex:0 0 auto;
-    margin:0;
-    padding:8px 13px;
-    font-size:13px;
-}
-
-.hidden {
-    display:none !important;
-}
-
-footer {
-    width:90%;
-    max-width:1150px;
-    margin:35px auto 0;
-    padding:24px 0;
-    border-top:1px solid var(--border);
-    color:var(--muted);
-    font-size:13px;
-    text-align:center;
-    line-height:1.8;
-}
-
-footer strong {
-    color:var(--text);
-}
-
-.scan-preview {
-    width:100%;
-    max-width:450px;
-    max-height:450px;
-    object-fit:contain;
-    border:1px solid var(--border);
-    border-radius:12px;
-    margin:15px 0;
-    background:var(--bg);
-}
-
-.scan-review {
-    margin-top:15px;
-}
-
-.crop-container {
-    width:100%;
-    max-width:500px;
-    max-height:500px;
-    margin:15px 0;
-    overflow:hidden;
-    border:1px solid var(--border);
-    border-radius:12px;
-    background:var(--bg);
-}
-
-.crop-container img {
-    display:block;
-    max-width:100%;
-}
-
-.cropper-view-box {
-    outline:2px solid red;
-    outline-color:red;
-}
-
-.cropper-line {
-    background-color:red !important;
-    opacity:1 !important;
-}
-
-.cropper-point {
-    background-color:red !important;
-    width:10px !important;
-    height:10px !important;
-    opacity:1 !important;
-}
-
-.cropper-dashed {
-    border-color:red !important;
-    opacity:0.9 !important;
-}
-
-.cropper-center {
-    background-color:red !important;
-}
-
-.slide-create {
-    margin-top:20px;
-    padding:16px;
-    border:1px solid var(--border);
-    border-radius:12px;
-    background:var(--bg);
-}
-
-.slide-create label {
-    display:block;
-    font-weight:700;
-    margin-bottom:12px;
-}
-
-/* Compact 4 cm slide-to-create control, styled like an iPhone slider. */
-.slide-control {
-    position:relative;
-    width:4cm;
-    max-width:100%;
-    height:38px;
-    border-radius:999px;
-    background:var(--border);
-    border:1px solid var(--border);
-    overflow:hidden;
-    touch-action:pan-y;
-    user-select:none;
-    -webkit-user-select:none;
-    cursor:grab;
-    outline:none;
-}
-
-.slide-control:focus-visible {
-    outline:3px solid var(--primary);
-    outline-offset:3px;
-}
-
-.slide-control-text {
-    position:absolute;
-    inset:0;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    padding-left:25px;
-    color:var(--text);
-    font-size:10px;
-    font-weight:700;
-    white-space:nowrap;
-    pointer-events:none;
-}
-
-.slide-control-fill {
-    position:absolute;
-    inset:0 auto 0 0;
-    width:0;
-    border-radius:999px;
-    background:var(--primary);
-    opacity:.22;
-    pointer-events:none;
-}
-
-.slide-control-thumb {
-    position:absolute;
-    top:3px;
-    left:3px;
-    width:30px;
-    height:30px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    border-radius:50%;
-    background:var(--primary);
-    color:#fff;
-    font-size:22px;
-    line-height:1;
-    font-weight:700;
-    box-shadow:0 2px 6px rgba(0,0,0,.25);
-    pointer-events:none;
-}
-
-.slide-hint {
-    color:var(--muted);
-    font-size:12px;
-    margin-top:9px;
-}
-
-.pdf-result {
-    margin-top:18px;
-    padding:16px;
-    border:1px solid var(--border);
-    border-radius:12px;
-    background:var(--bg);
-}
-
-/* Inline PDF preview shown at the side of the current page on computers */
-.pdf-side-preview {
-    position:fixed;
-    z-index:90000;
-    top:10vh;
-    right:16px;
-    width:44vw;
-    max-width:620px;
-    height:78vh;
-    display:flex;
-    flex-direction:column;
-    padding:12px;
-    border:1px solid var(--border);
-    border-radius:14px;
-    background:var(--card);
-    box-shadow:0 12px 40px rgba(0,0,0,.28);
-}
-.pdf-side-preview.hidden { display:none; }
-
-/* Phones and tablets show the PDF in a full-screen viewer */
-.pdf-side-preview.pdf-preview-mobile-fullscreen {
-    inset:0;
-    top:0;
-    right:0;
-    width:100vw;
-    max-width:none;
-    height:100vh;
-    height:100dvh;
-    padding:10px;
-    border:0;
-    border-radius:0;
-    box-shadow:none;
-    z-index:100000;
-}
-.pdf-side-preview.pdf-preview-mobile-fullscreen .pdf-side-preview-header {
-    flex:0 0 auto;
-    min-height:44px;
-    margin-bottom:8px;
-    font-size:16px;
-}
-.pdf-side-preview.pdf-preview-mobile-fullscreen .pdf-side-preview-close {
-    padding:9px 14px;
-    font-size:14px;
-}
-.pdf-side-preview.pdf-preview-mobile-fullscreen iframe {
-    display:none;
-}
-.pdf-mobile-pages {
-    flex:1;
-    min-height:0;
-    width:100%;
-    overflow:auto;
-    overscroll-behavior:contain;
-    -webkit-overflow-scrolling:touch;
-    padding:8px 0 20px;
-    background:#242424;
-}
-.pdf-mobile-pages.hidden { display:none !important; }
-.pdf-mobile-page {
-    width:100%;
-    margin:0 auto 14px;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-}
-.pdf-mobile-page canvas {
-    display:block;
-    max-width:100%;
-    height:auto;
-    background:#fff;
-    box-shadow:0 2px 9px rgba(0,0,0,.35);
-}
-.pdf-mobile-page-label {
-    color:#eee;
-    font:12px Arial,sans-serif;
-    padding:7px 0 0;
-}
-.pdf-mobile-message {
-    color:#fff;
-    text-align:center;
-    font:14px Arial,sans-serif;
-    padding:22px 12px;
-}
-.pdf-side-preview.pdf-preview-mobile-fullscreen iframe {
-    flex:1;
-    width:100%;
-    height:calc(100% - 52px);
-    min-height:0;
-}
-.pdf-side-preview-header {
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:10px;
-    margin-bottom:10px;
-    color:var(--text);
-    font-weight:700;
-}
-.pdf-side-preview-close {
-    border:0;
-    border-radius:8px;
-    padding:7px 11px;
-    background:var(--primary);
-    color:#fff;
-    font-weight:700;
-    cursor:pointer;
-}
-.pdf-side-preview iframe {
-    width:100%;
-    height:100%;
-    min-height:0;
-    flex:1;
-    border:1px solid var(--border);
-    border-radius:8px;
-    background:#fff;
-}
-.pdf-image-preview {
-    flex:1;
-    min-height:0;
-    width:100%;
-    overflow:auto;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    gap:14px;
-    padding:12px;
-    border:1px solid var(--border);
-    border-radius:8px;
-    background:#242424;
-}
-.pdf-image-preview.hidden { display:none !important; }
-.pdf-image-preview-item {
-    width:100%;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-}
-.pdf-image-preview-item img {
-    display:block;
-    max-width:100%;
-    height:auto;
-    background:#fff;
-    box-shadow:0 2px 9px rgba(0,0,0,.35);
-}
-.pdf-image-preview-label {
-    color:#eee;
-    font:12px Arial,sans-serif;
-    padding-top:7px;
-}
-@media(max-width:600px) {
-    .pdf-side-preview {
-        top:12vh;
-        right:8px;
-        width:46vw;
-        height:72vh;
-        padding:7px;
-    }
-    .pdf-side-preview-header { font-size:12px; }
-    .pdf-side-preview-close { padding:6px 8px; font-size:12px; }
-}
-
-/* Full-screen PDF preparation display */
-.pdf-creation-overlay {
-    position:fixed;
-    inset:0;
-    z-index:99999;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    padding:24px;
-    background:#ffffff;
-    color:#000000;
-    text-align:center;
-}
-.pdf-creation-overlay.hidden { display:none; }
-.pdf-creation-title {
-    margin:0 0 34px;
-    color:#000000;
-    font-size:clamp(25px, 5vw, 42px);
-    line-height:1.2;
-    font-weight:900;
-}
-.pdf-creation-track {
-    width:min(82vw, 620px);
-    height:1cm;
-    min-height:1cm;
-    overflow:hidden;
-    border-radius:10px;
-    background:#e8e8e8;
-    box-shadow:inset 0 1px 4px rgba(0,0,0,.14);
-}
-.pdf-creation-fill {
-    width:0%;
-    height:100%;
-    border-radius:10px;
-    background:#16a34a;
-}
-body.dark .pdf-creation-fill {
-    background:#16a34a;
-}
-.pdf-creation-status {
-    order:0;
-    margin:0 0 22px;
-    color:#000000;
-    font-size:clamp(26px, 5vw, 42px);
-    line-height:1.2;
-    font-weight:900;
-}
-.pdf-creation-percentage {
-    margin:12px 0 0;
-    color:#000000;
-    font-size:18px;
-    font-weight:800;
-    font-variant-numeric:tabular-nums;
-}
-.pdf-ready-title {
-    color:var(--text);
-    font-weight:700;
-    margin-bottom:10px;
-}
-@media(max-width:600px) {
-    header {
-        padding:14px 4%;
-    }
-
-    .logo {
-        font-size:23px;
-    }
-
-    .small-btn {
-        padding:9px;
-        font-size:12px;
-    }
-
-    .hero {
-        padding:40px 12px 25px;
-    }
-
-    .hero h1 {
-        font-size:28px;
-    }
-
-    .container {
-        width:92%;
-    }
-
-    .workspace {
-        padding:19px;
-    }
-
-    .tools-grid {
-        grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:12px;
-    }
-
-    .tool-card {
-        padding:18px 10px;
-    }
-}
-
-/* LOGIN PANEL */
-
-.account-btn {
-    border:1px solid var(--border);
-    background:var(--card);
-    color:var(--text);
-    padding:10px 14px;
-    border-radius:9px;
-    cursor:pointer;
-    font-weight:600;
-}
-
-.account-btn:hover {
-    border-color:var(--primary);
-}
-
-.account-modal {
-    position:fixed;
-    inset:0;
-    z-index:9999;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    padding:18px;
-    background:rgba(0,0,0,.55);
-}
-
-.account-panel {
-    width:100%;
-    max-width:390px;
-    padding:25px;
-    border:1px solid var(--border);
-    border-radius:16px;
-    background:var(--card);
-    color:var(--text);
-    box-shadow:var(--shadow);
-}
-
-.account-panel h2 {
-    margin-bottom:8px;
-}
-
-.account-panel p {
-    color:var(--muted);
-    line-height:1.5;
-    margin:10px 0 16px;
-}
-
-.account-provider {
-    width:100%;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:12px;
-    padding:12px 14px;
-    margin:7px 0;
-    border:1px solid var(--border);
-    border-radius:9px;
-    background:var(--input);
-    color:var(--text);
-    font-weight:700;
-    cursor:pointer;
-}
-
-.account-provider:hover {
-    border-color:var(--primary);
-}
-
-.google-logo {
-    width:20px;
-    height:20px;
-    flex:0 0 20px;
-}
-
-.account-note {
-    font-size:12px !important;
-}
-
-@media(max-width:600px) {
-    .account-btn {
-        padding:9px;
-        font-size:12px;
-    }
-}
-
-/* PRIVACY POLICY */
-
-.privacy-content {
-    color:var(--text);
-    line-height:1.7;
-}
-
-.privacy-content h2 {
-    color:var(--primary);
-    margin:25px 0 10px;
-    font-size:19px;
-}
-
-.privacy-content p {
-    color:var(--muted);
-    margin:10px 0;
-}
-
-.privacy-content ul {
-    color:var(--muted);
-    padding-left:24px;
-    margin:12px 0;
-}
-
-.privacy-content li {
-    margin:7px 0;
-}
-
-.privacy-content a {
-    color:var(--primary);
-    text-decoration:none;
-}
-
-.privacy-content a:hover {
-    text-decoration:underline;
-}
-
-.privacy-back {
-    margin-bottom:20px;
-}
-
-/* SNAPPDF OPENING INTRO ANIMATION - CROSS-BROWSER */
-
-#introOverlay {
-    position:fixed;
-    top:0;
-    right:0;
-    bottom:0;
-    left:0;
-    z-index:10000;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    overflow:hidden;
-    background:var(--bg);
-}
-
-#introLogo {
-    position:relative;
-    flex:0 0 auto;
-    white-space:nowrap;
-    font-size:64px;
-    font-size:clamp(38px, 7vw, 64px);
-    line-height:1;
-    font-weight:800;
-    letter-spacing:-2px;
-    color:var(--text);
-    -webkit-transform:translate3d(0,0,0);
-    transform:translate3d(0,0,0);
-    -webkit-transform-origin:center center;
-    transform-origin:center center;
-    will-change:transform;
-}
-
-/* LETTER DROP ANIMATION */
-
-#introLogo .drop-letter {
-    display:inline-block;
-    color:var(--text);
-    opacity:0;
-    animation:introLetterDrop 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    -webkit-animation:introLetterDrop 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-#introLogo .drop-letter.purple {
-    color:var(--primary);
-}
-
-#introLogo .drop-letter:nth-child(1) {
-    animation-delay:0ms;
-    -webkit-animation-delay:0ms;
-}
-
-#introLogo .drop-letter:nth-child(2) {
-    animation-delay:90ms;
-    -webkit-animation-delay:90ms;
-}
-
-#introLogo .drop-letter:nth-child(3) {
-    animation-delay:180ms;
-    -webkit-animation-delay:180ms;
-}
-
-#introLogo .drop-letter:nth-child(4) {
-    animation-delay:270ms;
-    -webkit-animation-delay:270ms;
-}
-
-#introLogo .drop-letter:nth-child(5) {
-    animation-delay:360ms;
-    -webkit-animation-delay:360ms;
-}
-
-#introLogo .drop-letter:nth-child(6) {
-    animation-delay:450ms;
-    -webkit-animation-delay:450ms;
-}
-
-#introLogo .drop-letter:nth-child(7) {
-    animation-delay:540ms;
-    -webkit-animation-delay:540ms;
-}
-
-@keyframes introLetterDrop {
-    0% {
-        opacity:0;
-        transform:translate3d(0,-120vh,0) rotate(-8deg);
-    }
-
-    65% {
-        opacity:1;
-        transform:translate3d(0,8px,0) rotate(2deg);
-    }
-
-    82% {
-        transform:translate3d(0,-5px,0) rotate(-1deg);
-    }
-
-    100% {
-        opacity:1;
-        transform:translate3d(0,0,0) rotate(0deg);
-    }
-}
-
-@-webkit-keyframes introLetterDrop {
-    0% {
-        opacity:0;
-        -webkit-transform:translate3d(0,-120vh,0) rotate(-8deg);
-    }
-
-    65% {
-        opacity:1;
-        -webkit-transform:translate3d(0,8px,0) rotate(2deg);
-    }
-
-    82% {
-        -webkit-transform:translate3d(0,-5px,0) rotate(-1deg);
-    }
-
-    100% {
-        opacity:1;
-        -webkit-transform:translate3d(0,0,0) rotate(0deg);
-    }
-}
-
-body.intro-running header .logo {
-    visibility:hidden;
-}
-/* Full-screen confirmation shown before replacing selected JPG photos. */
-.jpg-replace-warning {
-    position:fixed;
-    inset:0;
-    z-index:200000;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    padding:20px;
-    background:rgba(0,0,0,.72);
-}
-.jpg-replace-warning.hidden { display:none !important; }
-.jpg-replace-warning-card {
-    width:min(100%, 440px);
-    padding:26px 22px;
-    border-radius:18px;
-    background:var(--card);
-    color:var(--text);
-    border:1px solid var(--border);
-    box-shadow:0 18px 60px rgba(0,0,0,.35);
-    text-align:center;
-}
-.jpg-replace-warning-card h2 { margin:0 0 12px; font-size:21px; }
-.jpg-replace-warning-card p { margin:0 0 24px; line-height:1.55; color:var(--muted); }
-.jpg-replace-warning-actions { display:flex; justify-content:space-between; gap:14px; }
-.jpg-replace-warning-actions button { flex:1; min-height:48px; margin:0; }
-
+:root{--bg:#eceef3;--card:#fff;--ink:#14161c;--mute:#667085;--acc:#b3122e;--acc2:#8e0d24;--line:#dde1ea;--ok:#12805c;--side:#14161c}
+body.dark{--bg:#0d0f14;--card:#171a22;--ink:#f2f4fa;--mute:#98a1b5;--acc:#ff4d6a;--acc2:#e63b58;--line:#2a2f3c;--ok:#3ddc97;--side:#090b0f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,Arial,sans-serif;min-height:100vh;display:flex}
+h1,h2,h3,.brand{font-family:'Bricolage Grotesque',Arial,sans-serif;letter-spacing:-.02em}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,.slider:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hidden{display:none!important}
+/* sidebar */
+aside{width:250px;flex:0 0 250px;background:var(--side);color:#e9ebf2;padding:22px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.brand{font-size:28px;font-weight:800;padding:4px 10px 20px;color:#fff}.brand b{color:var(--acc)}
+.nav{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:#b9bfd0;font-weight:600;text-align:left;transition:background .2s,color .2s}
+.nav:hover{background:#ffffff14;color:#fff}
+.nav.on{background:var(--acc);color:#fff}
+.nav.off{opacity:.35;cursor:not-allowed}
+.spacer{flex:1}
+.mini{border:1px solid #ffffff26;background:transparent;color:#e9ebf2;padding:10px;border-radius:10px;font-weight:600}
+.mini:hover{border-color:var(--acc)}
+/* main */
+main{flex:1;min-width:0;padding:28px clamp(16px,4vw,48px) 20px}
+.view{display:none}.view.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hero{position:relative;overflow:hidden;border-radius:26px;background:var(--side);color:#fff;padding:clamp(26px,5vw,52px);min-height:260px;display:flex;flex-direction:column;justify-content:center}
+.hero h1{font-size:clamp(34px,6vw,64px);line-height:1;font-weight:800;max-width:11ch;position:relative;z-index:1}
+.hero p{color:#c3c8d8;margin-top:14px;max-width:38ch;position:relative;z-index:1}
+.iris{position:absolute;right:-60px;top:50%;width:min(380px,60vw);aspect-ratio:1;margin-top:calc(min(380px,60vw)/-2);border-radius:50%;background:conic-gradient(from 0deg,#b3122e,#ff4d6a,#7a0b1f,#b3122e,#ff4d6a,#7a0b1f,#b3122e);animation:spin 18s linear infinite;-webkit-mask:radial-gradient(circle,transparent 22%,#000 23%);mask:radial-gradient(circle,transparent 22%,#000 23%);opacity:.9}
+.iris::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(#0000 0 28deg,#14161c 28deg 30deg)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:18px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.stat b{display:block;font:800 34px 'Bricolage Grotesque',Arial;color:var(--acc);line-height:1.1}
+.stat span{color:var(--mute);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;text-align:left;color:var(--ink);transition:transform .2s,border-color .2s}
+.tool:hover{transform:translateY(-3px);border-color:var(--acc)}
+.tool.off{opacity:.4;cursor:not-allowed}.tool.off:hover{transform:none;border-color:var(--line)}
+.tool i{font-style:normal;font-size:30px;display:block;margin-bottom:8px}
+.tool h3{font-size:18px}.tool p{color:var(--mute);font-size:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:18px}
+.panel h2{font-size:20px;margin-bottom:10px}
+.act{list-style:none}.act li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.act li:last-child{border:0}.act small{color:var(--mute)}
+/* tools */
+.wk{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,32px);max-width:820px}
+.wk h2{font-size:28px;margin-bottom:6px}.desc{color:var(--mute);margin-bottom:16px}
+input[type=file],input[type=text]{width:100%;padding:13px;border:2px dashed var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin:8px 0}
+input[type=text]{border-style:solid}
+.btn{background:var(--acc);color:#fff;border:0;padding:11px 18px;border-radius:10px;font-weight:700;margin:6px 6px 6px 0}
+.btn:hover{background:var(--acc2)}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn.sec:hover{border-color:var(--acc)}
+.msg{color:var(--mute);font-size:14px;margin-top:10px;white-space:pre-line}
+.row{display:flex;align-items:center;gap:12px;padding:8px 10px;margin:6px 0;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.row img{width:48px;height:48px;object-fit:contain;border-radius:8px;background:#fff}
+.row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:14px}
+.slider{position:relative;width:min(100%,260px);height:46px;border-radius:99px;background:var(--line);overflow:hidden;touch-action:pan-y;user-select:none;margin-top:14px}
+.slider .fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--acc);opacity:.25}
+.slider em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:30px;font:700 13px Figtree,Arial;font-style:normal;pointer-events:none}
+.slider .th{position:absolute;top:4px;left:4px;width:38px;height:38px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:24px;pointer-events:none}
+.res{margin-top:16px;padding:16px;border-radius:14px;background:var(--bg);border:1px solid var(--ok)}
+.res p{font-weight:700;color:var(--ok);margin-bottom:6px}
+.scanimg{display:block;width:100%;max-width:420px;max-height:420px;object-fit:contain;border-radius:12px;border:1px solid var(--line);margin:12px 0;background:var(--bg)}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:rgba(10,12,18,.72)}
+.ov .box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;width:min(100%,420px);text-align:center}
+.ov .box.wide{width:min(100%,760px);height:86vh;display:flex;flex-direction:column;text-align:left}
+.ov iframe{flex:1;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:10px}
+.imgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px;margin-top:10px}.imgs img{max-width:100%;border:1px solid var(--line)}
+.prog{height:1cm;border-radius:10px;background:var(--line);overflow:hidden;margin:16px 0 8px}
+.prog div{height:100%;width:0;background:var(--ok)}
+#intro{position:fixed;inset:0;z-index:2000;background:var(--side);display:grid;place-items:center;transition:opacity .6s,visibility .6s}
+#intro.gone{opacity:0;visibility:hidden}
+#intro .lg{font:800 clamp(44px,10vw,92px) 'Bricolage Grotesque',Arial;color:#fff;letter-spacing:-.04em;display:flex}
+#intro .lg span{display:inline-block;opacity:0;animation:drop .8s cubic-bezier(.2,1,.3,1) forwards;animation-delay:calc(var(--i)*80ms)}
+#intro .lg span:nth-child(n+5){color:var(--acc)}
+@keyframes drop{from{opacity:0;transform:translateY(-90vh) rotate(-10deg)}to{opacity:1;transform:none}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;animation:fl .5s 1.5s ease-out}
+@keyframes fl{0%{opacity:.9}100%{opacity:0}}
+.priv h2{font-size:18px;color:var(--acc);margin:18px 0 6px}.priv p,.priv li{color:var(--mute);margin:6px 0}.priv ul{padding-left:22px}
+footer{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);color:var(--mute);font-size:13px;text-align:center}
+footer a{color:var(--acc);font-weight:600;text-decoration:none}
+@media(max-width:760px){body{flex-direction:column}
+aside{width:100%;flex:none;height:auto;position:sticky;z-index:50;flex-direction:row;overflow-x:auto;padding:10px;gap:4px;align-items:center}
+.brand{padding:0 8px;font-size:22px}.nav{width:auto;white-space:nowrap;padding:9px 12px}.spacer{display:none}.mini{white-space:nowrap}.iris{right:-120px;opacity:.5}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* ===== FUTURE THEME ===== */
+:root{--bg:#eaeefb;--card:rgba(255,255,255,.72);--ink:#0b1020;--mute:#566080;--acc:#7c3aed;--acc2:#6d28d9;--cy:#06b6d4;--mg:#ec4899;--line:rgba(90,100,170,.2);--ok:#059669;--grad:linear-gradient(120deg,#22d3ee,#8b5cf6 55%,#f472b6)}
+body.dark{--bg:#05060d;--card:rgba(18,22,44,.6);--ink:#eef1ff;--mute:#9aa4c7;--acc:#8b5cf6;--acc2:#7c3aed;--line:rgba(140,150,255,.2);--ok:#34f5a8}
+body{background:var(--bg)}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;-webkit-mask:radial-gradient(ellipse at 50% 30%,#000 10%,transparent 75%);mask:radial-gradient(ellipse at 50% 30%,#000 10%,transparent 75%)}
+.bg i{position:absolute;width:46vmax;height:46vmax;border-radius:50%;filter:blur(90px);opacity:.38;animation:drift 22s ease-in-out infinite alternate}
+.bg i:nth-child(1){background:#7c3aed;top:-18vmax;left:-10vmax}
+.bg i:nth-child(2){background:#06b6d4;bottom:-22vmax;right:-8vmax;animation-delay:-8s}
+.bg i:nth-child(3){background:#ec4899;top:30%;left:45%;width:30vmax;height:30vmax;opacity:.2;animation-delay:-14s}
+body:not(.dark) .bg i{opacity:.22}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+aside,main{position:relative;z-index:1}aside{z-index:3}
+aside{background:rgba(7,9,20,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-right:1px solid rgba(140,150,255,.18)}
+.brand{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}.brand b{color:transparent}
+.nav{border:1px solid transparent}
+.nav:hover{border-color:rgba(140,150,255,.3);box-shadow:0 0 18px -6px #8b5cf6}
+.nav.on{background:var(--grad);color:#fff;box-shadow:0 8px 26px -8px #8b5cf6}
+.mini{background:rgba(255,255,255,.04)}.mini:hover{box-shadow:0 0 16px -4px #22d3ee}
+.hero{background:radial-gradient(circle at 80% 20%,rgba(139,92,246,.35),transparent 55%),radial-gradient(circle at 10% 100%,rgba(34,211,238,.22),transparent 50%),#080a18;border:1px solid rgba(140,150,255,.28);box-shadow:0 30px 80px -30px #8b5cf6,inset 0 0 60px rgba(34,211,238,.06);min-height:300px}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(140,150,255,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(140,150,255,.1) 1px,transparent 1px);background-size:34px 34px;-webkit-mask:linear-gradient(90deg,#000,transparent 80%);mask:linear-gradient(90deg,#000,transparent 80%)}
+.hero::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,#22d3ee,transparent);box-shadow:0 0 18px 2px #22d3ee;animation:sweep 5s ease-in-out infinite}
+@keyframes sweep{0%{top:0;opacity:0}15%,85%{opacity:1}100%{top:100%;opacity:0}}
+.hero h1{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;max-width:12ch}
+.chip{position:relative;z-index:1;align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;margin-bottom:16px;border-radius:99px;border:1px solid rgba(52,245,168,.4);background:rgba(52,245,168,.08);color:#7dffc8;font-size:13px;font-weight:700}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:#34f5a8;box-shadow:0 0 10px #34f5a8;animation:pulse 1.8s infinite}
+@keyframes pulse{50%{opacity:.35;transform:scale(.7)}}
+.iris{-webkit-mask:none;mask:none;animation:none;background:radial-gradient(circle,rgba(139,92,246,.6),transparent 62%);opacity:1}
+.iris::after{inset:10%;background:none;border:2px dashed rgba(34,211,238,.7);animation:spin 24s linear infinite;box-shadow:0 0 30px rgba(34,211,238,.25)}
+.iris::before{content:"";position:absolute;inset:27%;border-radius:50%;border:3px solid transparent;border-top-color:#f472b6;border-right-color:#8b5cf6;animation:spin 6s linear infinite reverse;filter:drop-shadow(0 0 8px #8b5cf6)}
+.tool,.stat,.panel,.wk{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.tool,.stat{position:relative;overflow:hidden}
+.tool::before,.stat::before{content:"";position:absolute;inset:0;background:radial-gradient(240px circle at var(--mx,50%) var(--my,-50%),rgba(139,92,246,.3),transparent 70%);opacity:0;transition:opacity .25s;pointer-events:none}
+.tool:hover::before,.stat:hover::before{opacity:1}
+.tool:hover{border-color:#8b5cf6;box-shadow:0 18px 44px -18px #8b5cf6,0 0 0 1px #8b5cf6}
+.tool i{filter:drop-shadow(0 0 10px rgba(139,92,246,.7))}
+.stat b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:40px}
+.btn{background:var(--grad);box-shadow:0 8px 22px -8px #8b5cf6;transition:transform .15s,box-shadow .2s}
+.btn:hover{background:var(--grad);transform:translateY(-2px);box-shadow:0 12px 30px -8px #22d3ee}
+.btn.sec{background:transparent;box-shadow:none;color:var(--ink)}.btn.sec:hover{box-shadow:0 0 18px -6px #8b5cf6;border-color:#8b5cf6}
+input[type=file],input[type=text]{background:rgba(120,130,200,.08);border-color:rgba(140,150,255,.35)}
+input:focus-visible{box-shadow:0 0 0 4px rgba(139,92,246,.25)}
+.wk{border-color:rgba(140,150,255,.28);box-shadow:0 30px 70px -40px #8b5cf6}
+.wk h2,.panel h2{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;width:fit-content}
+.slider{background:rgba(140,150,255,.16);border:1px solid rgba(140,150,255,.3)}
+.slider .fill{background:var(--grad);opacity:.5}
+.slider .th{background:var(--grad);box-shadow:0 0 18px #8b5cf6}
+.res{border-color:var(--ok);box-shadow:0 0 30px -12px var(--ok)}
+.prog div{background:var(--grad);box-shadow:0 0 18px #22d3ee}
+.ov{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);background:rgba(4,5,12,.78)}
+.ov .box{border-color:rgba(140,150,255,.35);box-shadow:0 0 60px -20px #8b5cf6}
+#intro{background:radial-gradient(circle at 50% 50%,#1b1240,#05060d 70%)}
+#intro .lg{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(139,92,246,.7))}
+#intro .lg span{color:transparent}
+.row{background:rgba(120,130,200,.08)}
+
+#saved{position:sticky;top:0;align-self:flex-start;width:330px;flex:0 0 330px;height:100vh;overflow:auto;padding:24px 18px;z-index:2;background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-left:1px solid var(--line)}
+.sv-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sv-h h2{font-size:22px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+#svCount{min-width:28px;text-align:center;padding:2px 9px;border-radius:99px;background:var(--grad);color:#fff;font-weight:800;font-size:13px;box-shadow:0 0 14px -2px #8b5cf6}
+.sv-sub{color:var(--mute);font-size:13px;margin:4px 0 16px}
+#svList{list-style:none}
+.sv{padding:12px;margin-bottom:10px;border:1px solid var(--line);border-radius:14px;background:rgba(120,130,200,.08);transition:border-color .2s,box-shadow .2s;animation:fade .3s ease}
+.sv:hover{border-color:#8b5cf6;box-shadow:0 0 22px -8px #8b5cf6}
+.sv-t{display:flex;gap:10px;align-items:center}.sv-t i{font-style:normal;font-size:26px}
+.sv-n{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv small{color:var(--mute);font-size:12px}
+.sv-b{display:flex;gap:6px;margin-top:10px}.sv-b button{flex:1;margin:0;padding:7px}
+.sv-empty{color:var(--mute);font-size:14px;text-align:center;padding:30px 12px;border:1px dashed var(--line);border-radius:14px;list-style:none}
+@media(max-width:1100px){#saved{width:270px;flex-basis:270px}}
+@media(max-width:760px){#saved{position:static;width:100%;height:auto;flex:none;border-left:0;border-top:1px solid var(--line)}}
 </style>
 </head>
+<body>
+<div class="bg"><i></i><i></i><i></i></div>
+<div id="intro"><div class="lg"><span style="--i:0">S</span><span style="--i:1">n</span><span style="--i:2">a</span><span style="--i:3">p</span><span style="--i:4">P</span><span style="--i:5">D</span><span style="--i:6">F</span></div><div class="flash"></div></div>
 
-<body class="intro-running">
-<div id="pdfCreationOverlay" class="pdf-creation-overlay hidden" aria-live="polite" aria-label="PDF creation in progress">
-    <p class="pdf-creation-status" id="pdfCreationStatus">PDF is Preparing...</p>
-    <div class="pdf-creation-track" role="progressbar" aria-label="PDF preparation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <div class="pdf-creation-fill" id="pdfCreationFill"></div>
-    </div>
-    <p class="pdf-creation-percentage" id="pdfCreationPercentage">0%</p>
-</div>
+<aside>
+ <div class="brand">Snap<b>PDF</b></div>
+ <button class="nav on" data-v="home">🏠 Dashboard</button>
+ <button class="nav" data-v="merge">📑 Merge PDF</button>
+ <button class="nav" data-v="split">✂️ Split PDF</button>
+ <button class="nav" data-v="jpg">🖼️ JPG to PDF</button>
+ <button class="nav" data-v="scan" id="scanNav">📷 Scan</button>
+ <div class="spacer"></div>
+ <button class="mini" id="accountBtn" onclick="openAccount()">👤 Login</button>
+ <button class="mini" id="themeBtn">🌙 Theme</button>
+</aside>
 
-<div id="pdfSidePreview" class="pdf-side-preview hidden" aria-label="PDF preview">
-    <div class="pdf-side-preview-header">
-        <span id="pdfSidePreviewTitle">PDF Preview</span>
-        <button type="button" class="pdf-side-preview-close" onclick="closePdfSidePreview()" aria-label="Close PDF preview">✕ Close</button>
-    </div>
-    <iframe id="pdfSidePreviewFrame" title="PDF preview"></iframe>
-    <div id="pdfSidePreviewPages" class="pdf-mobile-pages hidden" aria-label="PDF pages"></div>
-    <div id="pdfSidePreviewImages" class="pdf-image-preview hidden" aria-label="Split Images"></div>
-</div>
-
-<div id="introOverlay" aria-hidden="true">
-    <div id="introLogo"><span class="drop-letter">S</span><span class="drop-letter">n</span><span class="drop-letter">a</span><span class="drop-letter">p</span><span class="drop-letter purple">P</span><span class="drop-letter purple">D</span><span class="drop-letter purple">F</span></div>
-</div>
-
-<header>
-    <div class="logo">Snap<span>PDF</span></div>
-
-    <div class="header-actions">
-        <button class="account-btn" id="accountBtn"
-        onclick="openAccount()">👤 Login</button>
-
-        <button class="small-btn" id="themeBtn"
-        onclick="toggleTheme()">🌙 Theme</button>
-    </div>
-</header>
-
-<div id="accountModal" class="account-modal hidden" role="dialog"
-aria-modal="true" aria-labelledby="accountTitle">
-
-    <div class="account-panel">
-        <h2 id="accountTitle">SnapPDF Account</h2>
-
-        <p id="accountDescription">
-            Sign in with Google to create your SnapPDF account.
-        </p>
-
-        <div id="signedOutOptions">
-            <button class="account-provider" id="googleLoginBtn"
-            onclick="signInWithGoogle()">
-
-                <svg class="google-logo" viewBox="0 0 48 48" aria-hidden="true">
-                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.73 7.18l7.66 5.94c4.47-4.13 7.11-10.2 7.11-17.59z"/>
-                    <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/>
-                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.86l-7.66-5.94c-2.13 1.43-4.86 2.28-8.24 2.28-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48z"/>
-                </svg>
-
-                Continue with Google
-            </button>
-        </div>
-
-        <div id="signedInOptions" class="hidden">
-            <p id="signedInEmail"></p>
-            <button class="account-provider" onclick="signOutUser()">
-                Sign out
-            </button>
-        </div>
-
-        <p class="account-note" id="accountMessage">
-            Your PDF tools are available without signing in.
-            Google sign-in saves your account profile in Firestore.
-        </p>
-
-        <button class="secondary-btn" onclick="closeAccount()">
-            Close
-        </button>
-    </div>
-</div>
-
-<section class="hero">
-    <h1>All Your PDF Tools in <span>One Place</span></h1>
-    <p>Merge, split, convert and scan your documents easily.</p>
+<main>
+<section class="view on" id="home">
+ <div class="hero"><div class="iris"></div><span class="chip">Runs 100% in your browser</span><h1>Snap it. Merge it. Done.</h1><p>Four PDF tools in your browser. Save what you make and find it again in your library.</p></div>
+ 
 </section>
 
-<main class="container">
-
-    <div class="tools-grid">
-
-        <div class="tool-card" onclick="openTool('merge')">
-            <div class="tool-icon">📑</div>
-            <h3>Merge PDF</h3>
-            <p>Combine multiple PDF files into one.</p>
-        </div>
-
-        <div class="tool-card" onclick="openTool('split')">
-            <div class="tool-icon">✂️</div>
-            <h3>Split PDF</h3>
-            <p>Extract pages into separate images.</p>
-        </div>
-
-        <div class="tool-card" onclick="openTool('jpg')">
-            <div class="tool-icon">🖼️</div>
-            <h3>JPG to PDF</h3>
-            <p>Convert multiple images into a PDF.</p>
-        </div>
-
-        <div class="tool-card" id="scanToolCard" onclick="openTool('scan')">
-            <div class="tool-icon">📷</div>
-            <h3>Scan Document</h3>
-            <p>Capture document photos and create a PDF.</p>
-        </div>
-
-    </div>
-
-    <!-- MERGE PDF -->
-
-    <section class="workspace" id="merge">
-        <h2>📑 Merge PDF</h2>
-
-        <p class="description">
-            Select 2 to 5 PDF files to combine.
-        </p>
-
-        <input type="file" id="mergeFiles"
-        accept=".pdf,application/pdf" multiple>
-        <button type="button" class="secondary-btn hidden" id="addMoreMergeBtn"
-        onclick="const input=document.getElementById('mergeFiles'); input.value=''; input.click()">＋ Add PDF</button>
-
-        <div class="file-list" id="mergeList"></div>
-
-<div class="slide-create hidden" id="mergeCreateSliderWrap">
-            <label>Slide to create PDF</label>
-            <div class="slide-control" id="mergeCreateSlider" role="slider" tabindex="0"
-                 aria-label="Slide to create PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <div class="slide-control-fill"></div>
-                <span class="slide-control-text">Slide to create PDF</span>
-                <div class="slide-control-thumb">›</div>
-            </div>
-            <p class="slide-hint">Slide the round button completely to the right.</p>
-        </div>
-
-        <p class="message" id="mergeMessage"></p>
-    </section>
-
-    <!-- SPLIT PDF -->
-
-    <section class="workspace" id="split">
-        <h2>✂️ Split PDF</h2>
-
-        <p class="description">
-            Enter the page numbers you want to extract, separated by commas (for example: 1, 3, 5).
-            Each selected page will be downloaded separately as an image.
-        </p>
-
-        <input type="file" id="splitFile"
-        accept=".pdf,application/pdf">
-
-        <label for="splitCount">Page numbers to extract (use comma between two numbers):</label>
-
-        <input type="text" id="splitCount"
-        inputmode="numeric" placeholder="Enter page numbers separated by commas (e.g., 1, 2, 5)">
-
-<div class="slide-create hidden" id="splitCreateSliderWrap">
-            <label>Slide to split into images</label>
-            <div class="slide-control" id="splitCreateSlider" role="slider" tabindex="0"
-                 aria-label="Slide to split into images" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <div class="slide-control-fill"></div>
-                <span class="slide-control-text">Slide to split</span>
-                <div class="slide-control-thumb">›</div>
-            </div>
-            <p class="slide-hint">Slide the round button completely to the right.</p>
-        </div>
-
-        <p class="message" id="splitMessage"></p>
-    </section>
-
-    <!-- JPG TO PDF -->
-
-    <section class="workspace" id="jpg">
-        <h2>🖼️ JPG to PDF</h2>
-
-        <p class="description">
-            Select multiple JPG or PNG images to create one PDF.
-        </p>
-
-        <input type="file" id="jpgFiles"
-        accept="image/*" multiple>
-        <input type="file" id="jpgAddFiles" accept="image/*" multiple class="hidden">
-        <button type="button" class="secondary-btn hidden" id="addMoreJpgBtn"
-        onclick="document.getElementById('jpgAddFiles').click()">＋ Add Photo</button>
-
-        <div class="file-list" id="jpgList"></div>
-
-<div class="slide-create hidden" id="jpgCreateSliderWrap">
-            <label>Slide to convert images into PDF</label>
-            <div class="slide-control" id="jpgCreateSlider" role="slider" tabindex="0"
-                 aria-label="Slide to convert images into PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <div class="slide-control-fill"></div>
-                <span class="slide-control-text">Slide to create PDF</span>
-                <div class="slide-control-thumb">›</div>
-            </div>
-            <p class="slide-hint">Slide the round button completely to the right.</p>
-        </div>
-
-        <p class="message" id="jpgMessage"></p>
-    </section>
-
-    <!-- JPG PHOTO REPLACEMENT WARNING -->
-    <div id="jpgReplaceWarning" class="jpg-replace-warning hidden" role="dialog" aria-modal="true" aria-labelledby="jpgReplaceWarningTitle">
-        <div class="jpg-replace-warning-card">
-            <h2 id="jpgReplaceWarningTitle">Selected Photos will be Removed</h2>
-            <p>If you continue, all currently selected photos will be removed so you can choose new photos.</p>
-            <div class="jpg-replace-warning-actions">
-                <button type="button" class="secondary-btn" id="jpgReplaceCancelBtn">Cancel</button>
-                <button type="button" class="primary-btn" id="jpgReplaceOkBtn">OK</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- SCAN DOCUMENT -->
-
-    <section class="workspace" id="scan">
-        <h2>📷 Scan Document</h2>
-
-        <p class="description">
-            Take a document photo, crop it if needed, then accept it.
-            Slide to create your PDF when you are ready.
-        </p>
-
-        <input type="file" id="cameraInput"
-        accept="image/*" capture="environment" class="hidden">
-
-        <button class="primary-btn" id="startScanBtn"
-        onclick="openScanner()">
-            📷 Start Scanning
-        </button>
-
-        <div id="scanReview" class="scan-review hidden">
-
-            <div class="crop-container">
-                <img id="scanPreview" class="scan-preview" alt="Photo preview">
-            </div>
-
-            <div id="normalScanButtons">
-
-                <button class="primary-btn" onclick="startCrop()">
-                    ✂️ Crop
-                </button>
-
-                <button class="secondary-btn" onclick="rotatePendingPhoto()">
-                    ↻ Rotate Photo
-                </button>
-
-                <button class="primary-btn" onclick="acceptScanPhoto()">
-                    ✓ OK
-                </button>
-
-                <button class="secondary-btn" onclick="retryScanPhoto()">
-                    ↻ Retry
-                </button>
-
-            </div>
-
-            <div id="cropEditor" class="hidden">
-                <p class="message">
-                    Adjust the red cropping lines on the photo.
-                </p>
-
-                <button class="primary-btn" onclick="saveCrop()">
-                    ✓ Save
-                </button>
-
-                <button class="secondary-btn" onclick="revertCrop()">
-                    ↶ Revert
-                </button>
-            </div>
-
-        </div>
-
-        <div id="scanActions" class="hidden">
-
-            <button type="button" class="secondary-btn" onclick="openScanner()">
-                📷 + Next Photo
-            </button>
-
-            <button type="button" class="secondary-btn" onclick="cancelScan()">
-                ✕ Cancel
-            </button>
-
-<div class="slide-create hidden" id="scanCreateSliderWrap">
-            <label>Slide to create PDF</label>
-            <div class="slide-control" id="scanCreateSlider" role="slider" tabindex="0"
-                 aria-label="Slide to create PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <div class="slide-control-fill"></div>
-                <span class="slide-control-text">Slide to create PDF</span>
-                <div class="slide-control-thumb">›</div>
-            </div>
-            <p class="slide-hint">Slide the round button completely to the right.</p>
-        </div>
-
-        </div>
-
-        <p class="message" id="scanMessage"></p>
-    </section>
-
-    <!-- PRIVACY POLICY -->
-
-    <section class="workspace" id="privacyPolicy">
-
-        <div class="privacy-content">
-
-            <button class="secondary-btn privacy-back"
-            onclick="closePrivacyPolicy()">
-                ← Back to SnapPDF
-            </button>
-
-            <h2 id="privacyTitle">Privacy Policy</h2>
-
-            <p>
-                <strong>Last Updated:</strong> November 27, 2026
-            </p>
-
-            <p class="description">
-                Welcome to SnapPDF. This Privacy Policy explains
-                what information is handled when you use our website
-                and how that information is used.
-            </p>
-
-            <h2>1. Information We Collect</h2>
-
-            <p>
-                When you use SnapPDF, we may collect certain
-                information, including:
-            </p>
-
-            <ul>
-                <li>Email address and basic profile information when you sign in with Google.</li>
-                <li>Account identification information provided by Firebase Authentication.</li>
-                <li>Basic technical information such as browser type and device information, where available.</li>
-            </ul>
-
-            <p>
-                We do not ask users to provide unnecessary personal
-                information to use the basic PDF tools.
-            </p>
-
-            <h2>2. PDF Files and Document Privacy</h2>
-
-            <p>
-                SnapPDF's PDF tools are designed to process documents
-                directly in your browser.
-            </p>
-
-            <p>
-                Files selected for operations such as merging, splitting,
-                converting and scanning are processed locally
-                in your browser. They are not intentionally uploaded to
-                our servers by these tools.
-            </p>
-
-            <p>
-                Files may remain temporarily in your browser or device
-                while you use the website. You are responsible for
-                keeping your downloaded files secure.
-            </p>
-
-            <h2>3. Google Sign-In</h2>
-
-            <p>
-                SnapPDF allows users to sign in using their Google
-                accounts.
-            </p>
-
-            <p>
-                When you sign in, Google may provide basic account
-                information such as your name, email address and
-                profile picture, depending on the permissions granted.
-            </p>
-
-            <p>
-                We use Firebase Authentication to manage user sign-in.
-                Please also review
-                <a href="https://policies.google.com/privacy"
-                target="_blank" rel="noopener noreferrer">
-                    Google's Privacy Policy
-                </a>.
-            </p>
-
-            <h2>4. Firebase Services</h2>
-
-            <p>
-                SnapPDF uses Google Firebase services for authentication
-                and storing basic account information.
-            </p>
-
-            <p>
-                Information stored through Firebase is handled according
-                to Google's applicable privacy and security practices.
-                We do not store PDF documents in cloud storage unless
-                such a feature is introduced and clearly explained.
-            </p>
-
-            <p>
-                Learn more at
-                <a href="https://firebase.google.com/support/privacy"
-                target="_blank" rel="noopener noreferrer">
-                    Firebase Privacy and Security
-                </a>.
-            </p>
-
-            <h2>5. Cookies and Local Storage</h2>
-
-            <p>
-                SnapPDF may use browser local storage or similar
-                technologies to remember preferences, such as your
-                selected theme or other website settings.
-            </p>
-
-            <p>
-                Third-party services may also use cookies or similar
-                technologies according to their own policies.
-            </p>
-
-            <h2>6. Advertising</h2>
-
-            <p>
-                SnapPDF may display advertisements through third-party
-                advertising services such as Google AdSense.
-            </p>
-
-            <p>
-                Advertising providers may use cookies or similar
-                technologies to show and measure advertisements.
-                Their data practices are governed by their own
-                privacy policies.
-            </p>
-
-            <p>
-                You can learn more about Google's advertising practices
-                at
-                <a href="https://policies.google.com/technologies/ads"
-                target="_blank" rel="noopener noreferrer">
-                    Google Advertising Policies
-                </a>.
-            </p>
-
-            <h2>7. How We Use Information</h2>
-
-            <p>Information may be used to:</p>
-
-            <ul>
-                <li>Provide and maintain SnapPDF services.</li>
-                <li>Manage user accounts and authentication.</li>
-                <li>Improve website performance and user experience.</li>
-                <li>Protect the website against misuse and unauthorized access.</li>
-                <li>Display advertisements where applicable.</li>
-            </ul>
-
-            <h2>8. Data Security</h2>
-
-            <p>
-                We take reasonable steps to protect information handled
-                by SnapPDF. However, no online service or electronic
-                storage system can guarantee complete security.
-            </p>
-
-            <h2>9. Third-Party Websites</h2>
-
-            <p>
-                SnapPDF may contain links to third-party websites.
-                We are not responsible for the privacy practices or
-                content of those websites.
-            </p>
-
-            <h2>10. Children's Privacy</h2>
-
-            <p>
-                SnapPDF is not intended to knowingly collect personal
-                information from children in violation of applicable
-                laws. Users who need parental consent should obtain it
-                before creating an account where required.
-            </p>
-
-            <h2>11. Changes to This Privacy Policy</h2>
-
-            <p>
-                We may update this Privacy Policy when SnapPDF's
-                features or applicable requirements change.
-                The revised date will be shown at the top of this page.
-            </p>
-
-            <h2>12. Contact Us</h2>
-
-            <p>
-                If you have questions or concerns about this Privacy
-                Policy, please contact us:
-            </p>
-
-            <p>
-                <strong>Website:</strong> SnapPDF<br>
-                <strong>Contact Email:</strong>
-                [Add your official support email address before publishing]
-            </p>
-
-        </div>
-
-    </section>
-
+<section class="view" id="merge"><div class="wk">
+ <h2>📑 Merge PDF</h2><p class="desc">Select 2 to 5 PDF files to combine.</p>
+ <input type="file" id="mergeFiles" accept="application/pdf" multiple>
+ <div id="mergeList"></div>
+ <div id="mergeS"></div><p class="msg" id="mergeMsg"></p><div id="mergeRes"></div>
+</div></section>
+
+<section class="view" id="split"><div class="wk">
+ <h2>✂️ Split PDF</h2><p class="desc">Enter the page numbers to extract, separated by commas (for example 1, 3, 5). Each page becomes an image.</p>
+ <input type="file" id="splitFile" accept="application/pdf">
+ <input type="text" id="splitPages" inputmode="numeric" placeholder="Page numbers, e.g. 1, 2, 5">
+ <div id="splitS"></div><p class="msg" id="splitMsg"></p><div id="splitRes"></div>
+</div></section>
+
+<section class="view" id="jpg"><div class="wk">
+ <h2>🖼️ JPG to PDF</h2><p class="desc">Select JPG or PNG images. Each one becomes a page.</p>
+ <input type="file" id="jpgFiles" accept="image/*" multiple>
+ <div id="jpgList"></div>
+ <div id="jpgS"></div><p class="msg" id="jpgMsg"></p><div id="jpgRes"></div>
+</div></section>
+
+<section class="view" id="scan"><div class="wk">
+ <h2>📷 Scan Document</h2><p class="desc">Take a photo, rotate it if needed, then accept it. Add more pages, then slide to create your PDF.</p>
+ <input type="file" id="cam" accept="image/*" capture="environment" class="hidden">
+ <button class="btn" id="startScan">📷 Start Scanning</button>
+ <div id="review" class="hidden">
+  <img id="prev" class="scanimg" alt="Photo preview">
+  <button class="btn sec" id="rotBtn">↻ Rotate</button>
+  <button class="btn" id="okBtn">✓ Keep</button>
+  <button class="btn sec" id="retryBtn">Retake</button>
+ </div>
+ <div id="scanActs" class="hidden">
+  <button class="btn sec" id="nextBtn">📷 Next photo</button>
+  <button class="btn sec" id="cancelBtn">✕ Cancel</button>
+  <div id="scanS"></div>
+ </div>
+ <p class="msg" id="scanMsg"></p><div id="scanRes"></div>
+</div></section>
+
+<section class="view" id="privacy"><div class="wk priv">
+ <button class="btn sec" data-v="home">← Back to SnapPDF</button>
+ <h2>Privacy Policy</h2><p><strong>Last updated:</strong> November 27, 2026</p>
+ <h2>1. Information we collect</h2>
+ <ul><li>Email and basic profile information if you sign in with Google.</li><li>Account identifiers from Firebase Authentication.</li><li>Basic technical information such as browser and device type, where available.</li></ul>
+ <h2>2. Your files</h2><p>Merging, splitting, converting and scanning all happen locally in your browser. Files are not intentionally uploaded to our servers. Keep your downloaded files secure.</p>
+ <h2>3. Google sign-in and Firebase</h2><p>Sign-in uses Firebase Authentication. Google may share your name, email and profile picture. We store basic account details in Firestore, never your documents. See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a> and <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase Privacy</a>.</p>
+ <h2>4. Local storage</h2><p>We store your theme choice on your device. Items you choose to save are kept in your browser's own storage (IndexedDB) on this device only. They are not uploaded, and clearing your browser data deletes them.</p>
+ <h2>5. Advertising</h2><p>SnapPDF may show ads through third parties such as Google AdSense, which may use cookies. Learn more in <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">Google's ad policies</a>.</p>
+ <h2>6. Security, third parties and children</h2><p>We take reasonable steps to protect information, but no service is fully secure. We are not responsible for third-party sites. SnapPDF does not knowingly collect children's data in violation of law.</p>
+ <h2>7. Changes and contact</h2><p>We may update this policy; the date above will change. Contact: [Add your official support email address before publishing]</p>
+</div></section>
+
+<footer><strong>© 2026 SnapPDF.</strong> All rights reserved.<br>Created by Arthvit Singh · <a href="#" data-v="privacy">Privacy Policy</a></footer>
 </main>
+<section id="saved" aria-label="Saved items"><div class="sv-h"><h2>💾 Saved items</h2><span id="svCount">0</span></div><p class="sv-sub">Stored privately on this device.</p><ul id="svList"></ul></section>
 
-<footer>
+<div id="prog" class="ov hidden"><div class="box"><h2 id="progT">PDF is preparing...</h2><div class="prog"><div id="progF"></div></div><b id="progP">0%</b></div></div>
+<div id="viewer" class="ov hidden"><div class="box wide"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="viewT">Preview</h3><button class="btn" id="viewX">✕ Close</button></div><iframe id="viewF" title="PDF preview"></iframe><div id="viewI" class="imgs hidden"></div></div></div>
 
-    <strong>© 2026 SnapPDF.</strong>
-    All rights reserved.
-
-    <br>
-
-    <strong>Created by- Arthvit Singh</strong>
-
-    <br>
-
-    <a href="#privacyPolicy"
-    onclick="openTool('privacyPolicy'); return false;"
-    style="color:var(--primary);text-decoration:none;font-weight:600;">
-        Privacy Policy
-    </a>
-
-</footer>
+<div id="accountModal" class="ov hidden" role="dialog" aria-modal="true"><div class="box">
+ <h2>SnapPDF Account</h2>
+ <div id="outOpts"><p class="msg">Sign in with Google to create your account.</p><button class="btn" id="gBtn" onclick="signInWithGoogle()">Continue with Google</button></div>
+ <div id="inOpts" class="hidden"><p id="who" class="msg"></p><button class="btn" onclick="signOutUser()">Sign out</button></div>
+ <p class="msg" id="accMsg">Your PDF tools work without signing in.</p>
+ <button class="btn sec" onclick="closeAccount()">Close</button>
+</div></div>
 
 <script>
-
-/* COMMON FUNCTIONS */
-
-const IS_PHONE_OR_TABLET = (() => {
-    const userAgent = navigator.userAgent || "";
-    const isIPadOS = /Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1;
-
-    return Boolean(navigator.userAgentData && navigator.userAgentData.mobile) ||
-        /Android|iPhone|iPad|iPod|Tablet|Silk/i.test(userAgent) ||
-        isIPadOS;
-})();
-
-const scanToolCard = document.getElementById("scanToolCard");
-
-if (!IS_PHONE_OR_TABLET) {
-    scanToolCard.classList.add("scan-disabled");
-    scanToolCard.setAttribute("aria-disabled", "true");
+const $=id=>document.getElementById(id);
+const PHONE=(()=>{const u=navigator.userAgent||"";return Boolean(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPad|iPod|Tablet|Silk/i.test(u)||(/Macintosh/i.test(u)&&navigator.maxTouchPoints>1)})();
+const say=(id,t)=>$(id).textContent=t;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* navigation */
+function go(v){
+ if(v==="scan"&&!PHONE)return;
+ document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id===v));
+ document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("on",n.dataset.v===v));
+ scrollTo({top:0,behavior:"smooth"});
 }
-
-function openTool(tool) {
-
-    if (tool === "scan" && !IS_PHONE_OR_TABLET) {
-        return;
-    }
-
-    document.querySelectorAll(".workspace").forEach(section => {
-        section.classList.remove("active");
-    });
-
-    document.getElementById(tool).classList.add("active");
-
-    document.getElementById(tool).scrollIntoView({
-        behavior:"smooth",
-        block:"start"
-    });
+document.addEventListener("click",e=>{const t=e.target.closest("[data-v]");if(t){e.preventDefault();go(t.dataset.v)}});
+if(!PHONE){$("scanNav").classList.add("off");$("scanNav").title="Scanning works on phones and tablets"}
+/* theme */
+function setTheme(d){document.body.classList.toggle("dark",d);$("themeBtn").textContent=d?"☀️ Theme":"🌙 Theme";localStorage.setItem("snappdf-theme",d?"dark":"light")}
+$("themeBtn").onclick=()=>setTheme(!document.body.classList.contains("dark"));
+setTheme(localStorage.getItem("snappdf-theme")!=="light");
+function bump(){}
+/* slider */
+function slider(host,label,action,ready){
+ const el=$(host);
+ el.innerHTML=`<div class="slider hidden" tabindex="0" role="slider" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill"></div><em>${label}</em><div class="th">›</div></div>`;
+ const c=el.firstChild,th=c.querySelector(".th"),fill=c.querySelector(".fill");let drag=false,p=0;
+ const set=v=>{const max=c.clientWidth-th.offsetWidth-8;p=Math.max(0,Math.min(100,v));th.style.transform=`translateX(${max*p/100}px)`;fill.style.width=(max*p/100+46)+"px";c.setAttribute("aria-valuenow",Math.round(p))};
+ const done=()=>{drag=false;if(p>=97){set(0);action()}else set(0)};
+ const move=e=>{const r=c.getBoundingClientRect(),max=r.width-th.offsetWidth-8;set((e.clientX-r.left-23)/max*100);if(p>=97)done()};
+ c.onpointerdown=e=>{if(!ready())return;drag=true;c.setPointerCapture(e.pointerId);move(e);e.preventDefault()};
+ c.onpointermove=e=>{if(drag)move(e)};
+ c.onpointerup=c.onpointercancel=()=>{if(drag)done()};
+ c.onkeydown=e=>{if(!ready())return;if(e.key==="ArrowRight"){set(p+20);if(p>=97)done()}else if(e.key==="Enter"){set(100);done()}};
+ return v=>c.classList.toggle("hidden",!v);
 }
-
-function closePrivacyPolicy() {
-
-    document.getElementById("privacyPolicy").classList.remove("active");
-
-    window.scrollTo({
-        top:0,
-        behavior:"smooth"
-    });
+/* progress + result */
+async function progress(text){
+ $("progT").textContent=text;$("prog").classList.remove("hidden");
+ for(let i=0;i<=100;i+=4){$("progF").style.width=i+"%";$("progP").textContent=i+"%";await sleep(40)}
+ $("prog").classList.add("hidden");
 }
-
-function setMessage(id, message) {
-    document.getElementById(id).textContent = message;
+const results={};
+const askName=(def,what)=>{const n=prompt(`Enter a file name for your ${what}:`,def.replace(/\.(pdf|png)$/i,""));return n===null?null:(n.replace(/[<>:"\/\\|?*\x00-\x1F]/g,"-").trim()||def).replace(/\.(pdf|png)$/i,"")};
+function save(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),15000)}
+async function finish(key,blobs,names,isImg,text,after){
+ await progress(isImg?"Splitting pages...":"PDF is preparing...");
+ results[key]={blobs,names,isImg,after};
+ const what=isImg?"image":"PDF";
+ $(key+"Res").innerHTML=`<div class="res"><p>Your ${what}${blobs.length>1?"s are":" is"} ready!</p><button class="btn" data-a="view">👁 See ${what}</button><button class="btn" data-a="dl">⬇️ Download ${what}</button><button class="btn sec" data-a="save">💾 Save</button></div>`;
+ $(key+"Res").querySelector('[data-a=view]').onclick=()=>preview(key);
+ $(key+"Res").querySelector('[data-a=dl]').onclick=()=>download(key);
+ $(key+"Res").querySelector('[data-a=save]').onclick=()=>saveItem(key);
+ say(key+"Msg",text);
 }
-
-function safeFileName(name) {
-    return (name || "SnapPDF-File")
-        .replace(/[<>:"/\\|?*\x00-\x1F]/g, "-")
-        .trim() || "SnapPDF-File";
+function preview(key){
+ const r=results[key];if(!r)return;
+ if(!r.isImg&&PHONE){window.open(URL.createObjectURL(r.blobs[0]),"_blank");return}
+ closeView();
+ $("viewT").textContent=r.isImg?"Image preview":"PDF preview";
+ if(r.isImg){$("viewF").classList.add("hidden");$("viewI").classList.remove("hidden");
+  $("viewI").innerHTML="";r.blobs.forEach(b=>{const i=new Image();i.src=URL.createObjectURL(b);$("viewI").appendChild(i)})}
+ else{$("viewI").classList.add("hidden");$("viewF").classList.remove("hidden");$("viewF").src=URL.createObjectURL(r.blobs[0])}
+ $("viewer").classList.remove("hidden");
 }
-
-function downloadBlob(blob, fileName) {
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = safeFileName(fileName);
-
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+function closeView(){$("viewer").classList.add("hidden");$("viewF").src="about:blank"}
+$("viewX").onclick=closeView;
+function download(key){
+ const r=results[key];if(!r)return;
+ const base=askName(r.names[0],r.isImg?"image":"PDF");if(base===null)return;
+ r.blobs.forEach((b,i)=>setTimeout(()=>save(b,r.blobs.length===1?base+(r.isImg?".png":".pdf"):`${base}-${i+1}${r.isImg?".png":".pdf"}`),i*450));
+ say(key+"Msg","Download started. Check your Downloads folder.");
+ if(r.after)r.after();
+ $(key+"Res").innerHTML="";
 }
-
-const pdfResults = {};
-
-function downloadBlob(blob, fileName) {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = safeFileName(fileName);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 15000);
+/* images helpers */
+async function decode(file){
+ if(window.createImageBitmap){
+  try{return await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){try{return await createImageBitmap(file)}catch(e2){}}
+ }
+ const u=URL.createObjectURL(file),i=new Image();
+ await new Promise((ok,no)=>{i.onload=ok;i.onerror=()=>no(new Error("This image format is not supported by this browser."));i.src=u});
+ URL.revokeObjectURL(u);return i;
 }
-
-let activePdfPreviewUrl = null;
-let activeImagePreviewUrls = [];
-let activePdfDocument = null;
-let mobilePdfRenderToken = 0;
-
-async function renderPdfForMobile(blob) {
-    const pagesContainer = document.getElementById("pdfSidePreviewPages");
-    const frame = document.getElementById("pdfSidePreviewFrame");
-    const renderToken = ++mobilePdfRenderToken;
-
-    frame.src = "about:blank";
-    pagesContainer.classList.remove("hidden");
-    pagesContainer.innerHTML = '<div class="pdf-mobile-message">Loading PDF...</div>';
-
-    try {
-        if (!window.pdfjsLib) throw new Error("PDF viewer library could not be loaded.");
-        pdfjsLib.GlobalWorkerOptions.workerSrc =
-            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
-        const bytes = new Uint8Array(await blob.arrayBuffer());
-        if (renderToken !== mobilePdfRenderToken) return;
-        const loadingTask = pdfjsLib.getDocument({ data: bytes });
-        const pdf = await loadingTask.promise;
-        if (renderToken !== mobilePdfRenderToken) {
-            await pdf.destroy();
-            return;
-        }
-        activePdfDocument = pdf;
-        pagesContainer.innerHTML = "";
-
-        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
-            if (renderToken !== mobilePdfRenderToken) return;
-            const page = await pdf.getPage(pageNumber);
-            const baseViewport = page.getViewport({ scale: 1 });
-            const availableWidth = Math.max(240, pagesContainer.clientWidth - 16);
-            const scale = availableWidth / baseViewport.width;
-            const viewport = page.getViewport({ scale });
-            const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-            const wrapper = document.createElement("div");
-            wrapper.className = "pdf-mobile-page";
-            const canvas = document.createElement("canvas");
-            const context = canvas.getContext("2d", { alpha: false });
-            canvas.width = Math.floor(viewport.width * pixelRatio);
-            canvas.height = Math.floor(viewport.height * pixelRatio);
-            canvas.style.width = Math.floor(viewport.width) + "px";
-            canvas.style.height = Math.floor(viewport.height) + "px";
-            wrapper.appendChild(canvas);
-            const label = document.createElement("div");
-            label.className = "pdf-mobile-page-label";
-            label.textContent = "Page " + pageNumber + " of " + pdf.numPages;
-            wrapper.appendChild(label);
-            pagesContainer.appendChild(wrapper);
-
-            await page.render({
-                canvasContext: context,
-                viewport,
-                transform: pixelRatio === 1 ? null : [pixelRatio, 0, 0, pixelRatio, 0, 0]
-            }).promise;
-        }
-    } catch (error) {
-        if (renderToken !== mobilePdfRenderToken) return;
-        pagesContainer.innerHTML = '<div class="pdf-mobile-message">Unable to display this PDF. Please try creating it again.</div>';
-        console.error("SnapPDF mobile PDF preview error:", error);
-    }
+async function toJpeg(file,rotate){
+ const b=await decode(file),w=b.width||b.naturalWidth,h=b.height||b.naturalHeight;
+ const c=document.createElement("canvas"),x=c.getContext("2d",{alpha:false});
+ c.width=rotate?h:w;c.height=rotate?w:h;x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+ if(rotate){x.translate(c.width/2,c.height/2);x.rotate(Math.PI/2);x.drawImage(b,-w/2,-h/2,w,h)}else x.drawImage(b,0,0,w,h);
+ if(b.close)b.close();
+ const blob=await new Promise((ok,no)=>c.toBlob(v=>v?ok(v):no(new Error("Could not convert the image.")),"image/jpeg",.92));
+ return new File([blob],(file.name||"photo").replace(/\.[^.]+$/,"")+".jpg",{type:"image/jpeg",lastModified:Date.now()});
 }
-
-function openSinglePdfBlobPreview(blob, title) {
-    closePdfSidePreview();
-    const preview = document.getElementById("pdfSidePreview");
-    document.getElementById("pdfSidePreviewTitle").textContent = title || "PDF Preview";
-    document.getElementById("pdfSidePreviewImages").classList.add("hidden");
-    preview.classList.toggle("pdf-preview-mobile-fullscreen", IS_PHONE_OR_TABLET);
-    preview.classList.remove("hidden");
-
-    if (IS_PHONE_OR_TABLET) {
-        renderPdfForMobile(blob);
-    } else {
-        activePdfPreviewUrl = URL.createObjectURL(blob);
-        document.getElementById("pdfSidePreviewFrame").classList.remove("hidden");
-        document.getElementById("pdfSidePreviewFrame").src = activePdfPreviewUrl;
-        document.getElementById("pdfSidePreviewPages").classList.add("hidden");
-    }
+async function embed(pdf,file){
+ const bytes=await file.arrayBuffer(),t=(file.type||"").toLowerCase();
+ try{if(t==="image/jpeg")return await pdf.embedJpg(bytes);if(t==="image/png")return await pdf.embedPng(bytes)}catch(e){}
+ return pdf.embedJpg(await (await toJpeg(file,false)).arrayBuffer());
 }
-
-function openImagesSidePreview(blobs, names) {
-    closePdfSidePreview();
-    const preview = document.getElementById("pdfSidePreview");
-    const frame = document.getElementById("pdfSidePreviewFrame");
-    const pagesContainer = document.getElementById("pdfSidePreviewPages");
-    const imagesContainer = document.getElementById("pdfSidePreviewImages");
-
-    document.getElementById("pdfSidePreviewTitle").textContent = "Image Preview";
-    frame.classList.add("hidden");
-    pagesContainer.classList.add("hidden");
-    imagesContainer.innerHTML = "";
-    imagesContainer.classList.remove("hidden");
-
-    blobs.forEach((blob, index) => {
-        const url = URL.createObjectURL(blob);
-        activeImagePreviewUrls.push(url);
-        const item = document.createElement("div");
-        item.className = "pdf-image-preview-item";
-        const img = document.createElement("img");
-        img.src = url;
-        img.alt = (names && names[index]) || `Image ${index + 1}`;
-        const label = document.createElement("div");
-        label.className = "pdf-image-preview-label";
-        label.textContent = blobs.length === 1
-            ? ((names && names[0]) || "Image")
-            : `${(names && names[index]) ? names[index].replace(/\.png$/i, "") : "Image " + (index + 1)} (${index + 1} of ${blobs.length})`;
-        item.appendChild(img);
-        item.appendChild(label);
-        imagesContainer.appendChild(item);
-    });
-
-    preview.classList.toggle("pdf-preview-mobile-fullscreen", IS_PHONE_OR_TABLET);
-    preview.classList.remove("hidden");
+const lib=()=>window.PDFLib?true:(alert("PDF library could not load. Check your connection and refresh."),false);
+/* MERGE */
+let mergeFiles=[];
+const mergeShow=slider("mergeS","Slide to merge",mergePDFs,()=>mergeFiles.length>=2);
+$("mergeFiles").onchange=function(){
+ const known=new Set(mergeFiles.map(f=>f.name+f.size+f.lastModified));
+ [...this.files].forEach(f=>{const k=f.name+f.size+f.lastModified;if(!known.has(k)&&mergeFiles.length<5){mergeFiles.push(f);known.add(k)}});
+ this.value="";
+ $("mergeList").innerHTML=mergeFiles.map((f,i)=>`<div class="row"><span>${i+1}. ${f.name.replace(/</g,"&lt;")}</span></div>`).join("");
+ say("mergeMsg",mergeFiles.length<2?"Select at least 2 PDFs. Choose again to add more (max 5).":mergeFiles.length+" PDFs selected.");
+ mergeShow(mergeFiles.length>=2);
+};
+async function mergePDFs(){
+ if(!lib())return;
+ try{
+  say("mergeMsg","Merging...");const out=await PDFLib.PDFDocument.create();
+  for(const f of mergeFiles){const d=await PDFLib.PDFDocument.load(await f.arrayBuffer());(await out.copyPages(d,d.getPageIndices())).forEach(p=>out.addPage(p))}
+  const n=mergeFiles.length,blob=new Blob([await out.save()],{type:"application/pdf"});
+  await finish("merge",[blob],["SnapPDF-Merged.pdf"],false,"Your merged PDF is ready.",()=>{mergeFiles=[];$("mergeList").innerHTML="";mergeShow(false)});
+  bump("pdf",1,`Merged ${n} PDFs`);
+ }catch(e){console.error(e);say("mergeMsg","Unable to merge. Please check that these are valid PDFs.")}
 }
-
-function openPdfSidePreview(key) {
-    const result = pdfResults[key];
-    if (!result || !result.blobs || !result.blobs.length) return;
-
-    if (result.kind === "image") {
-        openImagesSidePreview(result.blobs, result.defaultNames);
-        return;
-    }
-
-    openSinglePdfBlobPreview(result.blobs[0], "PDF Preview");
+/* SPLIT */
+function parsePages(v){
+ v=(v||"").trim();
+ if(!v)return{err:"Enter page numbers separated by commas (for example 1, 2, 5)."};
+ if(/[^0-9,\s]/.test(v))return{err:"Use only numbers and commas."};
+ if(/\d+\s+\d+/.test(v))return{err:"Put a comma between page numbers (for example 1, 2, 5)."};
+ const p=v.split(",").map(s=>s.trim());
+ if(p.some(s=>!s||Number(s)<1))return{err:"Page numbers must be 1 or higher, separated by single commas."};
+ return{pages:p.map(Number)};
 }
-
-function closePdfSidePreview() {
-    mobilePdfRenderToken++;
-    const preview = document.getElementById("pdfSidePreview");
-    const frame = document.getElementById("pdfSidePreviewFrame");
-    const pagesContainer = document.getElementById("pdfSidePreviewPages");
-    const imagesContainer = document.getElementById("pdfSidePreviewImages");
-    if (frame) {
-        frame.src = "about:blank";
-        frame.classList.remove("hidden");
-    }
-    if (pagesContainer) {
-        pagesContainer.classList.add("hidden");
-        pagesContainer.innerHTML = "";
-    }
-    if (imagesContainer) {
-        imagesContainer.classList.add("hidden");
-        imagesContainer.innerHTML = "";
-    }
-    if (activeImagePreviewUrls.length) {
-        activeImagePreviewUrls.forEach(url => URL.revokeObjectURL(url));
-        activeImagePreviewUrls = [];
-    }
-    if (activePdfDocument) {
-        activePdfDocument.destroy().catch(() => {});
-        activePdfDocument = null;
-    }
-    if (preview) {
-        preview.classList.add("hidden");
-        preview.classList.remove("pdf-preview-mobile-fullscreen");
-    }
-    if (activePdfPreviewUrl) {
-        URL.revokeObjectURL(activePdfPreviewUrl);
-        activePdfPreviewUrl = null;
-    }
+const splitReady=()=>$("splitFile").files[0]&&parsePages($("splitPages").value).pages;
+const splitShow=slider("splitS","Slide to split",splitPDF,splitReady);
+const upSplit=()=>{const p=parsePages($("splitPages").value);say("splitMsg",$("splitPages").value.trim()&&p.err?p.err:"");splitShow(!!splitReady())};
+$("splitFile").onchange=upSplit;$("splitPages").oninput=upSplit;
+async function splitPDF(){
+ const file=$("splitFile").files[0],pages=parsePages($("splitPages").value).pages;
+ if(!window.pdfjsLib)return say("splitMsg","PDF reader could not load. Check your connection.");
+ try{
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  say("splitMsg","Reading PDF...");
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  const bad=pages.find(n=>n>doc.numPages);
+  if(bad){await doc.destroy();return say("splitMsg",`This PDF has only ${doc.numPages} pages. Page ${bad} does not exist.`)}
+  const blobs=[];
+  for(const n of pages){
+   const pg=await doc.getPage(n),vp=pg.getViewport({scale:2}),c=document.createElement("canvas");
+   c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
+   await pg.render({canvasContext:c.getContext("2d",{alpha:false}),viewport:vp}).promise;
+   blobs.push(await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),"image/png")));
+  }
+  await doc.destroy();
+  await finish("split",blobs,pages.map(n=>`SnapPDF-Page-${n}.png`),true,`${blobs.length} image${blobs.length>1?"s are":" is"} ready.`);
+  bump("img",blobs.length,`Split ${blobs.length} page${blobs.length>1?"s":""} into images`);
+ }catch(e){console.error(e);say("splitMsg","Unable to split this PDF. Please check the file.")}
 }
-
-function makePdfResultPanel(key, messageId) {
-    const message = document.getElementById(messageId);
-    let panel = document.getElementById(key + "PdfResult");
-    const isImageResult = key === "split";
-    if (!panel) {
-        panel = document.createElement("div");
-        panel.id = key + "PdfResult";
-        panel.className = "pdf-result hidden";
-        panel.innerHTML = isImageResult
-            ? `
-            <p class="pdf-ready-title">Your Image is ready!</p>
-            <button type="button" class="primary-btn" id="${key}ViewPdfBtn">👁 See Image</button>
-            <button type="button" class="primary-btn" id="${key}DownloadPdfBtn">⬇️ Download Image</button>`
-            : `
-            <p class="pdf-ready-title">Your PDF is ready!</p>
-            <button type="button" class="primary-btn" id="${key}ViewPdfBtn">👁 See PDF</button>
-            <button type="button" class="primary-btn" id="${key}DownloadPdfBtn">⬇️ Download PDF</button>`;
-        message.insertAdjacentElement("afterend", panel);
-        document.getElementById(key + "ViewPdfBtn").addEventListener("click", () => {
-            openPdfSidePreview(key);
-        });
-        document.getElementById(key + "DownloadPdfBtn").addEventListener("click", (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            downloadResult(key);
-        });
-    }
-    return panel;
-}
-
-let pdfProgressTimer = null;
-
-function showPdfCreationOverlay(statusText) {
-    const overlay = document.getElementById("pdfCreationOverlay");
-    const fill = document.getElementById("pdfCreationFill");
-    const track = overlay.querySelector(".pdf-creation-track");
-    const percentage = document.getElementById("pdfCreationPercentage");
-    const statusEl = document.getElementById("pdfCreationStatus");
-
-    if (statusEl) {
-        statusEl.textContent = statusText || "PDF is Preparing...";
-    }
-
-    if (pdfProgressTimer) {
-        clearInterval(pdfProgressTimer);
-        pdfProgressTimer = null;
-    }
-
-    let progress = 0;
-    track.setAttribute("aria-valuenow", "0");
-    fill.style.width = "0%";
-    percentage.textContent = "0%";
-    overlay.classList.remove("hidden");
-
-    // Update the bar and percentage together throughout the five-second wait.
-    pdfProgressTimer = setInterval(() => {
-        progress = Math.min(100, progress + 1);
-        fill.style.width = progress + "%";
-        percentage.textContent = progress + "%";
-        track.setAttribute("aria-valuenow", String(progress));
-
-        if (progress >= 100) {
-            clearInterval(pdfProgressTimer);
-            pdfProgressTimer = null;
-        }
-    }, 50);
-}
-
-function hidePdfCreationOverlay() {
-    const overlay = document.getElementById("pdfCreationOverlay");
-    const fill = document.getElementById("pdfCreationFill");
-    const percentage = document.getElementById("pdfCreationPercentage");
-
-    if (pdfProgressTimer) {
-        clearInterval(pdfProgressTimer);
-        pdfProgressTimer = null;
-    }
-
-    overlay.classList.add("hidden");
-    fill.style.width = "0%";
-    percentage.textContent = "0%";
-}
-
-async function showPDFResult(key, blobs, defaultNames, messageId, successMessage, statusText) {
-    showPdfCreationOverlay(statusText || (key === "split" ? "Image is Splitting..." : "PDF is Preparing..."));
-    await new Promise(resolve => setTimeout(resolve, 5000));
-    hidePdfCreationOverlay();
-    pdfResults[key] = {
-        blobs: Array.isArray(blobs) ? blobs : [blobs],
-        defaultNames: Array.isArray(defaultNames) ? defaultNames : [defaultNames],
-        messageId,
-        successMessage,
-        kind: key === "split" ? "image" : "pdf"
-    };
-    const panel = makePdfResultPanel(key, messageId);
-    panel.classList.remove("hidden");
-    setMessage(messageId, successMessage || "PDF created successfully. You can view it now.");
-}
-
-let isPromptingFileName = false;
-
-function downloadResult(key) {
-    if (isPromptingFileName) return;
-    const result = pdfResults[key];
-    if (!result || !result.blobs.length) return;
-    isPromptingFileName = true;
-    const isImage = result.kind === "image";
-    const suggested = (result.defaultNames[0] || (isImage ? "SnapPDF-Image.png" : "SnapPDF-File.pdf"))
-        .replace(/\.(pdf|png)$/i, "");
-    let entered = null;
-    try {
-        entered = window.prompt(
-            isImage ? "Enter a file name for your Image:" : "Enter a file name for your PDF:",
-            suggested
-        );
-    } finally {
-        setTimeout(() => { isPromptingFileName = false; }, 400);
-    }
-    if (entered === null) return;
-    const baseName = safeFileName(entered).replace(/\.(pdf|png)$/i, "");
-    result.blobs.forEach((blob, index) => {
-        const defaultItem = result.defaultNames[index] || "";
-        const pageMatch = defaultItem.match(/-Page-(\d+)\.png$/i);
-        const fileName = isImage
-            ? (result.blobs.length === 1
-                ? baseName + ".png"
-                : `${baseName}-Page-${pageMatch ? pageMatch[1] : (index + 1)}.png`)
-            : (result.blobs.length === 1 ? baseName + ".pdf" : `${baseName}-Page-${index + 1}.pdf`);
-        setTimeout(() => downloadBlob(blob, fileName), index * 450);
-    });
-    setMessage(result.messageId, result.blobs.length === 1
-        ? "Download started. Check your Downloads folder."
-        : isImage
-            ? `${result.blobs.length} Image files are downloading separately.`
-            : `${result.blobs.length} PDF files are downloading.`);
-    if (key === "merge") {
-        selectedMergeFiles = [];
-        const mergeInput = document.getElementById("mergeFiles");
-        if (mergeInput) mergeInput.value = "";
-        const mergeList = document.getElementById("mergeList");
-        if (mergeList) mergeList.textContent = "";
-        const addMoreMerge = document.getElementById("addMoreMergeBtn");
-        if (addMoreMerge) addMoreMerge.classList.add("hidden");
-        showCreateSlider("mergeCreateSlider", false);
-    }
-    if (key === "jpg") {
-        selectedJpgFiles = [];
-        clearJpgThumbUrls();
-        const jpgInput = document.getElementById("jpgFiles");
-        if (jpgInput) jpgInput.value = "";
-        const jpgAddInput = document.getElementById("jpgAddFiles");
-        if (jpgAddInput) jpgAddInput.value = "";
-        const jpgList = document.getElementById("jpgList");
-        if (jpgList) jpgList.innerHTML = "";
-        const addMore = document.getElementById("addMoreJpgBtn");
-        if (addMore) addMore.classList.add("hidden");
-        showCreateSlider("jpgCreateSlider", false);
-    }
-    if (key === "scan") {
-        closePdfSidePreview();
-        scannedPhotos = [];
-        pendingPhoto = null;
-        originalPendingPhoto = null;
-        scanActions.classList.add("hidden");
-        scanReview.classList.add("hidden");
-        startScanBtn.textContent = "📷 Start Scanning";
-        startScanBtn.classList.remove("hidden");
-        showCreateSlider("scanCreateSlider", false);
-    }
-}
-
-function checkPDFLibrary() {
-
-    if (!window.PDFLib) {
-        alert("PDF library could not load. Please check your internet connection and refresh the page.");
-        return false;
-    }
-
-    return true;
-}
-
-/* THEME */
-
-function toggleTheme() {
-
-    document.body.classList.toggle("dark");
-
-    const dark = document.body.classList.contains("dark");
-
-    localStorage.setItem(
-        "snappdf-theme",
-        dark ? "dark" : "light"
-    );
-
-    document.getElementById("themeBtn").textContent =
-        dark ? "☀️ Theme" : "🌙 Theme";
-
-    document.querySelector('meta[name="theme-color"]').setAttribute(
-        "content",
-        dark ? "#10131e" : "#8B0000"
-    );
-}
-
-if (localStorage.getItem("snappdf-theme") === "dark") {
-
-    document.body.classList.add("dark");
-
-    document.getElementById("themeBtn").textContent = "☀️ Theme";
-    document.querySelector('meta[name="theme-color"]').setAttribute("content", "#10131e");
-}
-
-
-/* SHARED SLIDE-TO-CREATE CONTROLS */
-
-function setupCreateSlider(sliderId, action, isReady) {
-    const control = document.getElementById(sliderId);
-    const thumb = control.querySelector(".slide-control-thumb");
-    const fill = control.querySelector(".slide-control-fill");
-    let dragging = false;
-    let progress = 0;
-    let completed = false;
-
-    function setProgress(value) {
-        const max = Math.max(0, control.clientWidth - thumb.offsetWidth - 6);
-        progress = Math.max(0, Math.min(100, value));
-        const offset = max * progress / 100;
-        thumb.style.transform = `translateX(${offset}px)`;
-        fill.style.width = `${offset + thumb.offsetWidth + 3}px`;
-        control.setAttribute("aria-valuenow", String(Math.round(progress)));
-    }
-
-    function reset() {
-        setProgress(0);
-        completed = false;
-    }
-
-    function finish() {
-        if (completed) return;
-        if (!isReady()) {
-            reset();
-            return;
-        }
-        dragging = false;
-        completed = true;
-        setProgress(0);
-        action();
-        setTimeout(() => { completed = false; }, 500);
-    }
-
-    function updateFromPointer(event) {
-        const rect = control.getBoundingClientRect();
-        const max = Math.max(1, rect.width - thumb.offsetWidth - 6);
-        const x = Math.max(0, Math.min(max, event.clientX - rect.left - thumb.offsetWidth / 2 - 3));
-        setProgress((x / max) * 100);
-        if (progress >= 99) finish();
-    }
-
-    control.addEventListener("pointerdown", event => {
-        if (!isReady()) return;
-        dragging = true;
-        completed = false;
-        control.setPointerCapture(event.pointerId);
-        updateFromPointer(event);
-        event.preventDefault();
-    });
-
-    control.addEventListener("pointermove", event => {
-        if (dragging) updateFromPointer(event);
-    });
-
-    function stopDragging() {
-        if (!dragging) return;
-        dragging = false;
-        if (progress < 99) reset();
-    }
-
-    control.addEventListener("pointerup", stopDragging);
-    control.addEventListener("pointercancel", stopDragging);
-    control.addEventListener("lostpointercapture", stopDragging);
-
-    control.addEventListener("keydown", event => {
-        if (!isReady()) return;
-        if (event.key === "ArrowRight") {
-            event.preventDefault();
-            setProgress(progress + 15);
-            if (progress >= 99) finish();
-        } else if (event.key === "Home") {
-            event.preventDefault();
-            reset();
-        } else if (event.key === "Enter" && progress >= 75) {
-            event.preventDefault();
-            finish();
-        }
-    });
-
-    return { reset };
-}
-
-function showCreateSlider(sliderId, visible) {
-    document.getElementById(sliderId + "Wrap").classList.toggle("hidden", !visible);
-}
-
-/* MERGE PDF */
-
-let selectedMergeFiles = [];
-
-document.getElementById("mergeFiles").addEventListener("change", function() {
-
-    const incoming = Array.from(this.files);
-    const known = new Set(selectedMergeFiles.map(file => `${file.name}|${file.size}|${file.lastModified}`));
-    incoming.forEach(file => {
-        const key = `${file.name}|${file.size}|${file.lastModified}`;
-        if (!known.has(key) && selectedMergeFiles.length < 5) {
-            selectedMergeFiles.push(file);
-            known.add(key);
-        }
-    });
-
-    const transfer = new DataTransfer();
-    selectedMergeFiles.forEach(file => transfer.items.add(file));
-    this.files = transfer.files;
-
-    const files = selectedMergeFiles;
-    document.getElementById("mergeList").textContent =
-        files.map((file, index) => `${index + 1}. ${file.name}`).join("\n");
-    document.getElementById("addMoreMergeBtn").classList.toggle("hidden", files.length === 0 || files.length >= 5);
-
-    if (incoming.length && files.length >= 5 && incoming.length > files.length) {
-        setMessage("mergeMessage", "Maximum 5 PDF files allowed. The first 5 selected files are kept.");
-    } else if (files.length < 2) {
-        setMessage("mergeMessage", "Select at least 2 PDF files. You can use Add PDF to choose more.");
-    } else {
-        setMessage("mergeMessage", files.length + " PDF files selected.");
-    }
-
-    showCreateSlider("mergeCreateSlider", files.length >= 2 && files.length <= 5);
-});
-
-function parseSplitPageNumbers(rawValue) {
-    const trimmed = (rawValue || "").trim();
-    if (!trimmed) {
-        return { error: "Please enter page numbers separated by commas (for example: 1, 2, 5)." };
-    }
-    if (/[^0-9,\s]/.test(trimmed)) {
-        return { error: "Only numbers and commas are allowed. Use a comma between two numbers (for example: 1, 3, 5)." };
-    }
-    if (/\d+\s+\d+/.test(trimmed)) {
-        return { error: "Comma is compulsory between two numbers (for example: 1, 2, 5)." };
-    }
-    const parts = trimmed.split(",");
-    const pages = [];
-    for (const part of parts) {
-        const item = part.trim();
-        if (!item) {
-            return { error: "Please enter valid page numbers separated by a single comma (for example: 1, 2, 5)." };
-        }
-        const num = Number(item);
-        if (!Number.isInteger(num) || num < 1) {
-            return { error: "Page numbers must be 1 or greater, separated by commas." };
-        }
-        pages.push(num);
-    }
-    return { pages };
-}
-
-document.getElementById("splitFile").addEventListener("change", updateSplitSlider);
-document.getElementById("splitCount").addEventListener("input", updateSplitSlider);
-function updateSplitSlider() {
-    const file = document.getElementById("splitFile").files[0];
-    const parsed = parseSplitPageNumbers(document.getElementById("splitCount").value);
-    const valid = Boolean(file) && Array.isArray(parsed.pages) && parsed.pages.length >= 1;
-    if (file && document.getElementById("splitCount").value.trim() && parsed.error) {
-        setMessage("splitMessage", parsed.error);
-    } else if (valid) {
-        setMessage("splitMessage", "");
-    }
-    showCreateSlider("splitCreateSlider", valid);
-}
-
-async function mergePDFs() {
-
-    if (!checkPDFLibrary()) return;
-
-    const files = Array.from(document.getElementById("mergeFiles").files);
-
-    if (files.length < 2 || files.length > 5) {
-
-        setMessage("mergeMessage", "Please select 2 to 5 PDF files.");
-        return;
-    }
-
-    try {
-
-        setMessage("mergeMessage", "Merging your PDF files...");
-
-        const mergedPdf = await PDFLib.PDFDocument.create();
-
-        for (const file of files) {
-
-            const bytes = await file.arrayBuffer();
-
-            const pdf = await PDFLib.PDFDocument.load(bytes);
-
-            const pages = await mergedPdf.copyPages(
-                pdf,
-                pdf.getPageIndices()
-            );
-
-            pages.forEach(page => mergedPdf.addPage(page));
-        }
-
-        const output = await mergedPdf.save();
-
-        await showPDFResult(
-            "merge",
-            new Blob([output], {type:"application/pdf"}),
-            "SnapPDF-Merged.pdf",
-            "mergeMessage",
-            "Your merged PDF is ready. You can view it now."
-        );
-
-    } catch(error) {
-
-        console.error(error);
-
-        setMessage("mergeMessage", "Unable to merge these files. Please check that they are valid PDFs.");
-    }
-}
-
-/* SPLIT PDF */
-
-async function splitPDF() {
-
-    const file = document.getElementById("splitFile").files[0];
-
-    const parsed = parseSplitPageNumbers(document.getElementById("splitCount").value);
-
-    if (!file) {
-
-        setMessage("splitMessage", "Please select a PDF file.");
-        return;
-    }
-
-    if (parsed.error) {
-
-        setMessage("splitMessage", parsed.error);
-        return;
-    }
-
-    const pageNumbers = parsed.pages;
-
-    try {
-
-        if (!window.pdfjsLib) {
-            setMessage("splitMessage", "PDF viewer library could not load. Please check your internet connection.");
-            return;
-        }
-
-        pdfjsLib.GlobalWorkerOptions.workerSrc =
-            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
-        setMessage("splitMessage", "Reading PDF...");
-
-        const bytes = new Uint8Array(await file.arrayBuffer());
-
-        const pdfDoc = await pdfjsLib.getDocument({ data: bytes }).promise;
-
-        const totalPages = pdfDoc.numPages;
-
-        const outOfRange = pageNumbers.find(num => num > totalPages);
-
-        if (outOfRange) {
-
-            await pdfDoc.destroy();
-
-            setMessage(
-                "splitMessage",
-                `This PDF contains only ${totalPages} pages. Page ${outOfRange} does not exist.`
-            );
-
-            return;
-        }
-
-        setMessage("splitMessage", "Splitting pages into images...");
-
-        const imageBlobs = [];
-
-        for (const pageNum of pageNumbers) {
-
-            const page = await pdfDoc.getPage(pageNum);
-            const viewport = page.getViewport({ scale: 2 });
-            const canvas = document.createElement("canvas");
-            const context = canvas.getContext("2d", { alpha: false });
-            canvas.width = Math.floor(viewport.width);
-            canvas.height = Math.floor(viewport.height);
-
-            await page.render({ canvasContext: context, viewport }).promise;
-
-            const blob = await new Promise((resolve, reject) => {
-                canvas.toBlob(b => b ? resolve(b) : reject(new Error("Could not render image.")), "image/png");
-            });
-
-            imageBlobs.push(blob);
-        }
-
-        await pdfDoc.destroy();
-
-        await showPDFResult(
-            "split",
-            imageBlobs,
-            pageNumbers.map(pageNum => `SnapPDF-Page-${pageNum}.png`),
-            "splitMessage",
-            imageBlobs.length === 1
-                ? "Your split image is ready. You can view it now."
-                : `${imageBlobs.length} separate images are ready. See the images now.`,
-            "Image is Splitting..."
-        );
-
-    } catch(error) {
-
-        console.error(error);
-
-        setMessage("splitMessage", "Unable to split this PDF. Please check the file.");
-    }
-}
-
 /* JPG TO PDF */
-
-let selectedJpgFiles = [];
-let allowJpgPickerAfterConfirm = false;
-let jpgThumbUrls = [];
-
-function clearJpgThumbUrls() {
-    jpgThumbUrls.forEach(url => URL.revokeObjectURL(url));
-    jpgThumbUrls = [];
+let jpgs=[];
+const jpgShow=slider("jpgS","Slide to create PDF",imagesToPDF,()=>jpgs.length>0);
+function drawJpg(){
+ const box=$("jpgList");box.innerHTML="";
+ jpgs.forEach((f,i)=>{
+  const r=document.createElement("div");r.className="row";
+  r.innerHTML=`<img alt=""><span></span><button class="btn sec" style="margin:0">↻</button><button class="btn sec" style="margin:0">✕</button>`;
+  r.querySelector("img").src=URL.createObjectURL(f);r.querySelector("span").textContent=`${i+1}. ${f.name}`;
+  const [rot,del]=r.querySelectorAll("button");rot.title="Rotate 90°";del.title="Remove";
+  rot.onclick=async()=>{try{jpgs[i]=await toJpeg(f,true);drawJpg()}catch(e){say("jpgMsg","Unable to rotate this image.")}};
+  del.onclick=()=>{jpgs.splice(i,1);drawJpg()};
+  box.appendChild(r);
+ });
+ say("jpgMsg",jpgs.length?jpgs.length+" image(s) selected. Choose again to add more.":"");jpgShow(jpgs.length>0);
 }
-
-function refreshJpgSelectionUI() {
-    try {
-        if (typeof DataTransfer !== "undefined") {
-            const transfer = new DataTransfer();
-            selectedJpgFiles.forEach(file => transfer.items.add(file));
-            const input = document.getElementById("jpgFiles");
-            input.files = transfer.files;
-        }
-    } catch (e) { /* Keep selectedJpgFiles array as the source of truth on mobile browsers. */ }
-    clearJpgThumbUrls();
-    const listContainer = document.getElementById("jpgList");
-    listContainer.innerHTML = "";
-    selectedJpgFiles.forEach((file, index) => {
-        const row = document.createElement("div");
-        row.className = "jpg-item-row";
-
-        const info = document.createElement("div");
-        info.className = "jpg-item-info";
-
-        const thumb = document.createElement("img");
-        thumb.className = "jpg-item-thumb";
-        const thumbUrl = URL.createObjectURL(file);
-        jpgThumbUrls.push(thumbUrl);
-        thumb.src = thumbUrl;
-        thumb.alt = file.name;
-
-        const nameEl = document.createElement("span");
-        nameEl.className = "jpg-item-name";
-        nameEl.textContent = `${index + 1}. ${file.name}`;
-
-        const rotateBtn = document.createElement("button");
-        rotateBtn.type = "button";
-        rotateBtn.className = "secondary-btn jpg-item-rotate-btn";
-        rotateBtn.textContent = "↻ Rotate";
-        rotateBtn.addEventListener("click", () => rotateSingleJpgAtIndex(index));
-
-        info.appendChild(thumb);
-        info.appendChild(nameEl);
-        row.appendChild(info);
-        row.appendChild(rotateBtn);
-        listContainer.appendChild(row);
-    });
-    document.getElementById("addMoreJpgBtn").classList.toggle("hidden", selectedJpgFiles.length === 0);
-    setMessage("jpgMessage", selectedJpgFiles.length + " image(s) selected.");
-    showCreateSlider("jpgCreateSlider", selectedJpgFiles.length > 0);
+$("jpgFiles").onchange=function(){
+ const known=new Set(jpgs.map(f=>f.name+f.size+f.lastModified));
+ [...this.files].forEach(f=>{const k=f.name+f.size+f.lastModified;if(!known.has(k)){jpgs.push(f);known.add(k)}});
+ this.value="";drawJpg();
+};
+async function imagesToPDF(){
+ if(!lib())return;
+ try{
+  say("jpgMsg","Creating PDF...");const pdf=await PDFLib.PDFDocument.create();
+  for(const f of jpgs){const im=await embed(pdf,f);pdf.addPage([im.width,im.height]).drawImage(im,{x:0,y:0,width:im.width,height:im.height})}
+  const n=jpgs.length,blob=new Blob([await pdf.save()],{type:"application/pdf"});
+  await finish("jpg",[blob],["SnapPDF-Images.pdf"],false,"Your image PDF is ready.",()=>{jpgs=[];drawJpg()});
+  bump("pdf",1,`Converted ${n} image${n>1?"s":""} to PDF`);
+ }catch(e){console.error(e);say("jpgMsg","Unable to convert: "+(e.message||"try JPG or PNG files."))}
 }
-
-async function rotateSingleImageFileClockwise(file) {
-    let bitmap = null;
-    let objectUrl = null;
-    try {
-        if (typeof createImageBitmap === "function") {
-            try {
-                bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-            } catch (optError) {
-                try {
-                    bitmap = await createImageBitmap(file);
-                } catch (plainError) {
-                    bitmap = null;
-                }
-            }
-        }
-        if (!bitmap) {
-            objectUrl = URL.createObjectURL(file);
-            const img = new Image();
-            await new Promise((resolve, reject) => {
-                img.onload = resolve;
-                img.onerror = () => reject(new Error("Could not load image to rotate."));
-                img.src = objectUrl;
-            });
-            bitmap = img;
-        }
-
-        const origWidth = bitmap.width || bitmap.naturalWidth;
-        const origHeight = bitmap.height || bitmap.naturalHeight;
-        if (!origWidth || !origHeight) throw new Error("Could not read image dimensions.");
-
-        const canvas = document.createElement("canvas");
-        canvas.width = origHeight;
-        canvas.height = origWidth;
-        const context = canvas.getContext("2d", { alpha: false });
-        context.fillStyle = "#ffffff";
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.translate(canvas.width / 2, canvas.height / 2);
-        context.rotate(Math.PI / 2);
-        context.drawImage(bitmap, -origWidth / 2, -origHeight / 2, origWidth, origHeight);
-
-        const blob = await new Promise((resolve, reject) => {
-            canvas.toBlob(b => b ? resolve(b) : reject(new Error("Could not rotate image.")), "image/jpeg", 0.92);
-        });
-
-        const baseName = (file.name || "image").replace(/\.[^.]+$/, "");
-        return new File([blob], `${baseName}.jpg`, {
-            type: "image/jpeg",
-            lastModified: Date.now()
-        });
-    } finally {
-        if (bitmap && typeof bitmap.close === "function") bitmap.close();
-        if (objectUrl) URL.revokeObjectURL(objectUrl);
-    }
+/* SCAN */
+let shots=[],pending=null,busy=false;
+const scanShow=slider("scanS","Slide to create PDF",makeScan,()=>shots.length>0&&!busy);
+function showPending(f){if($("prev").dataset.u)URL.revokeObjectURL($("prev").dataset.u);const u=URL.createObjectURL(f);$("prev").dataset.u=u;$("prev").src=u}
+function openCam(){if(!PHONE||busy)return;if(shots.length>=100)return say("scanMsg","Maximum of 100 photos reached.");$("cam").value="";$("cam").click()}
+$("startScan").onclick=$("nextBtn").onclick=openCam;
+$("cam").onchange=async function(){
+ const f=this.files[0];if(!f)return;
+ try{pending=await toJpeg(f,false)}catch(e){pending=f}
+ showPending(pending);$("review").classList.remove("hidden");$("startScan").classList.add("hidden");
+ say("scanMsg",`Photo ${shots.length+1} captured. Keep it, rotate it, or retake.`);
+};
+$("rotBtn").onclick=async()=>{if(!pending)return;try{pending=await toJpeg(pending,true);showPending(pending)}catch(e){say("scanMsg","Unable to rotate this photo.")}};
+$("okBtn").onclick=()=>{
+ if(!pending)return;shots.push(pending);pending=null;
+ $("review").classList.add("hidden");$("scanActs").classList.remove("hidden");scanShow(true);
+ say("scanMsg",`${shots.length} photo(s) saved. Tap "Next photo" for more, or slide to create your PDF.`);
+};
+$("retryBtn").onclick=()=>{pending=null;$("review").classList.add("hidden");if(!shots.length)$("startScan").classList.remove("hidden");openCam()};
+function resetScan(){pending=null;shots=[];$("review").classList.add("hidden");$("scanActs").classList.add("hidden");$("startScan").classList.remove("hidden");scanShow(false)}
+$("cancelBtn").onclick=()=>{resetScan();say("scanMsg","Scanning cancelled.")};
+async function makeScan(){
+ if(!lib()||busy)return;busy=true;
+ try{
+  say("scanMsg","Creating your scanned PDF...");const pdf=await PDFLib.PDFDocument.create();
+  for(const f of shots){
+   const im=await embed(pdf,f),s=Math.min(595/im.width,842/im.height,1),w=im.width*s,h=im.height*s;
+   pdf.addPage([595,842]).drawImage(im,{x:(595-w)/2,y:(842-h)/2,width:w,height:h});
+  }
+  const n=shots.length,blob=new Blob([await pdf.save()],{type:"application/pdf"});
+  await finish("scan",[blob],["SnapPDF-Scanned-Document.pdf"],false,`Your scanned PDF (${n} page${n>1?"s":""}) is ready.`,resetScan);
+  bump("scan",n,`Scanned ${n} page${n>1?"s":""} into a PDF`);bump("pdf",1,"Created a scanned PDF");
+ }catch(e){console.error(e);say("scanMsg","Unable to create the PDF. Please try again.")}
+ finally{busy=false}
 }
-
-async function rotateSingleJpgAtIndex(index) {
-    const file = selectedJpgFiles[index];
-    if (!file) return;
-    try {
-        setMessage("jpgMessage", `Rotating image ${index + 1} 90° clockwise...`);
-        selectedJpgFiles[index] = await rotateSingleImageFileClockwise(file);
-        refreshJpgSelectionUI();
-        setMessage("jpgMessage", `Image ${index + 1} rotated 90° clockwise.`);
-    } catch (error) {
-        console.error("SnapPDF JPG rotate error:", error);
-        setMessage("jpgMessage", `Unable to rotate image ${index + 1}. Please try again.`);
-    }
+/* saved items (IndexedDB, on this device) */
+const DBP=new Promise((ok,no)=>{const q=indexedDB.open("snappdf",1);q.onupgradeneeded=()=>q.result.createObjectStore("items",{keyPath:"id"});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const tx=(mode,fn)=>DBP.then(d=>new Promise((ok,no)=>{const t=d.transaction("items",mode),rq=fn(t.objectStore("items"));t.oncomplete=()=>ok(rq&&rq.result);t.onerror=()=>no(t.error)}));
+async function saveItem(key){
+ const r=results[key];if(!r)return;
+ const n=askName(r.names[0],r.isImg?"image":"PDF");if(n===null)return;
+ try{
+  await tx("readwrite",st=>st.put({id:Date.now()+"-"+Math.random().toString(36).slice(2,7),name:n,kind:r.isImg?"image":"pdf",blobs:r.blobs,size:r.blobs.reduce((a,b)=>a+b.size,0),pages:r.blobs.length,created:Date.now()}));
+  say(key+"Msg",`"${n}" is saved in your library.`);drawSaved();
+ }catch(e){console.error(e);say(key+"Msg","Could not save. Your browser may be blocking storage (private mode?).")}
 }
-
-function requestJpgFileReplacement() {
-    // Kept as a safe fallback for any existing calls: Add Photo always appends.
-    document.getElementById("jpgAddFiles").click();
+function dlItem(it){
+ const base=askName(it.name,it.kind==="image"?"image":"PDF");if(base===null)return;
+ const ext=it.kind==="image"?".png":".pdf";
+ it.blobs.forEach((b,i)=>setTimeout(()=>save(b,it.blobs.length===1?base+ext:`${base}-${i+1}${ext}`),i*450));
 }
-
-// Add Photo opens a separate picker and appends new images without a warning.
-document.getElementById("jpgAddFiles").addEventListener("change", function() {
-    const incoming = Array.from(this.files);
-    const known = new Set(selectedJpgFiles.map(file => `${file.name}|${file.size}|${file.lastModified}`));
-    incoming.forEach(file => {
-        const key = `${file.name}|${file.size}|${file.lastModified}`;
-        if (!known.has(key)) {
-            selectedJpgFiles.push(file);
-            known.add(key);
-        }
-    });
-    this.value = "";
-    refreshJpgSelectionUI();
-});
-
-function goToSnapPDFHome() {
-    document.querySelectorAll(".workspace").forEach(section => section.classList.remove("active"));
-    window.scrollTo({top:0, behavior:"smooth"});
+async function drawSaved(){
+ let items=[];try{items=await tx("readonly",st=>st.getAll())||[]}catch(e){}
+ items.sort((a,b)=>b.created-a.created);$("svCount").textContent=items.length;
+ const ul=$("svList");ul.innerHTML="";
+ if(!items.length){ul.innerHTML='<li class="sv-empty">Nothing saved yet. Create a PDF or image, then press 💾 Save.</li>';return}
+ const fmt=n=>n<1048576?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toFixed(1)+" MB";
+ items.forEach(it=>{
+  const li=document.createElement("li");li.className="sv";
+  li.innerHTML='<div class="sv-t"><i></i><div style="min-width:0"><div class="sv-n"></div><small></small></div></div><div class="sv-b"><button class="btn sec">👁</button><button class="btn sec">⬇️</button><button class="btn sec">🗑</button></div>';
+  li.querySelector("i").textContent=it.kind==="image"?"🖼️":"📄";
+  li.querySelector(".sv-n").textContent=it.name;
+  li.querySelector("small").textContent=fmt(it.size)+(it.kind==="image"&&it.pages>1?" · "+it.pages+" images":"")+" · "+new Date(it.created).toLocaleDateString([],{dateStyle:"medium"});
+  const [v,d,x]=li.querySelectorAll("button");v.title="View";d.title="Download";x.title="Delete";
+  v.onclick=()=>{results.saved={blobs:it.blobs,names:[it.name],isImg:it.kind==="image"};preview("saved")};
+  d.onclick=()=>dlItem(it);
+  x.onclick=async()=>{if(confirm(`Delete "${it.name}" from your library?`)){await tx("readwrite",st=>st.delete(it.id));drawSaved()}};
+  ul.appendChild(li);
+ });
 }
-
-document.getElementById("jpgFiles").addEventListener("click", function(event) {
-    if (selectedJpgFiles.length && !allowJpgPickerAfterConfirm) {
-        event.preventDefault();
-        document.getElementById("jpgReplaceWarning").classList.remove("hidden");
-    }
-});
-
-document.getElementById("jpgReplaceCancelBtn").addEventListener("click", function() {
-    document.getElementById("jpgReplaceWarning").classList.add("hidden");
-    goToSnapPDFHome();
-});
-
-document.getElementById("jpgReplaceOkBtn").addEventListener("click", function() {
-    document.getElementById("jpgReplaceWarning").classList.add("hidden");
-    selectedJpgFiles = [];
-    clearJpgThumbUrls();
-    const input = document.getElementById("jpgFiles");
-    input.value = "";
-    document.getElementById("jpgAddFiles").value = "";
-    document.getElementById("jpgList").innerHTML = "";
-    document.getElementById("addMoreJpgBtn").classList.add("hidden");
-    setMessage("jpgMessage", "");
-    showCreateSlider("jpgCreateSlider", false);
-    allowJpgPickerAfterConfirm = true;
-    input.click();
-});
-
-window.addEventListener("focus", function() {
-    setTimeout(() => { allowJpgPickerAfterConfirm = false; }, 300);
-});
-
-document.getElementById("jpgFiles").addEventListener("change", function() {
-    allowJpgPickerAfterConfirm = false;
-    const incoming = Array.from(this.files);
-    const known = new Set(selectedJpgFiles.map(file => `${file.name}|${file.size}|${file.lastModified}`));
-    incoming.forEach(file => {
-        const key = `${file.name}|${file.size}|${file.lastModified}`;
-        if (!known.has(key)) selectedJpgFiles.push(file);
-    });
-    refreshJpgSelectionUI();
-});
-
-/* Decode mobile-selected images and normalize formats that PDF-Lib cannot embed directly. */
-async function embedImageForPDF(pdf, file) {
-    const bytes = await file.arrayBuffer();
-    const type = (file.type || "").toLowerCase();
-    const name = (file.name || "").toLowerCase();
-
-    // Embed standard JPEG and PNG files directly when their MIME type is reliable.
-    if (type === "image/jpeg" || type === "image/jpg" || (!type && /\.jpe?g$/.test(name))) {
-        try { return await pdf.embedJpg(bytes); } catch (error) { /* Try browser decoding below. */ }
-    }
-    if (type === "image/png" || (!type && /\.png$/.test(name))) {
-        try { return await pdf.embedPng(bytes); } catch (error) { /* Try browser decoding below. */ }
-    }
-
-    let bitmap = null;
-    let objectUrl = null;
-    try {
-        if (typeof createImageBitmap === "function") {
-            try {
-                bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-            } catch (optError) {
-                try {
-                    bitmap = await createImageBitmap(file);
-                } catch (plainError) {
-                    bitmap = null;
-                }
-            }
-        }
-        if (!bitmap) {
-            objectUrl = URL.createObjectURL(file);
-            const img = new Image();
-            await new Promise((resolve, reject) => {
-                img.onload = resolve;
-                img.onerror = () => reject(new Error("This image format is not supported by this browser."));
-                img.src = objectUrl;
-            });
-            bitmap = img;
-        }
-
-        const width = bitmap.width || bitmap.naturalWidth;
-        const height = bitmap.height || bitmap.naturalHeight;
-        if (!width || !height) throw new Error("The selected image could not be decoded.");
-
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const context = canvas.getContext("2d", { alpha: false });
-        if (!context) throw new Error("Image conversion is not available in this browser.");
-        context.fillStyle = "#ffffff";
-        context.fillRect(0, 0, width, height);
-        context.drawImage(bitmap, 0, 0, width, height);
-
-        const jpegBlob = await new Promise((resolve, reject) => {
-            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not convert this image.")), "image/jpeg", 0.92);
-        });
-        return await pdf.embedJpg(await jpegBlob.arrayBuffer());
-    } finally {
-        if (bitmap && typeof bitmap.close === "function") bitmap.close();
-        if (objectUrl) URL.revokeObjectURL(objectUrl);
-    }
-}
-
-async function imagesToPDF() {
-
-    if (!checkPDFLibrary()) return;
-
-    const files = selectedJpgFiles.length
-        ? selectedJpgFiles.slice()
-        : Array.from(document.getElementById("jpgFiles").files);
-
-    if (files.length === 0) {
-        setMessage("jpgMessage", "Please select at least one image.");
-        return;
-    }
-
-    try {
-        setMessage("jpgMessage", "Creating PDF...");
-        const pdf = await PDFLib.PDFDocument.create();
-
-        await files.reduce(async (chain, file) => {
-            await chain;
-            if (file.type && !file.type.startsWith("image/") && !/\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(file.name || "")) {
-                throw new Error("One of the selected files is not a supported image.");
-            }
-            const image = await embedImageForPDF(pdf, file);
-            const page = pdf.addPage([image.width, image.height]);
-            page.drawImage(image, {
-                x:0,
-                y:0,
-                width:image.width,
-                height:image.height
-            });
-            await new Promise(resolve => setTimeout(resolve, 0));
-        }, Promise.resolve());
-
-        if (pdf.getPageCount() === 0) {
-            setMessage("jpgMessage", "No supported images were found.");
-            return;
-        }
-
-        const output = await pdf.save();
-        await showPDFResult(
-            "jpg",
-            new Blob([output], {type:"application/pdf"}),
-            "SnapPDF-Images.pdf",
-            "jpgMessage",
-            "Your image PDF is ready. You can view it now."
-        );
-
-    } catch(error) {
-        console.error("SnapPDF JPG to PDF conversion error:", error);
-        setMessage("jpgMessage", error && error.message
-            ? "Unable to convert these images: " + error.message
-            : "Unable to convert these images. Please try JPG or PNG files.");
-    }
-}
-
-/* CONNECT THE SLIDERS TO THE EXISTING PDF CREATION FUNCTIONS */
-
-setupCreateSlider("mergeCreateSlider", mergePDFs, () => {
-    const count = selectedMergeFiles.length;
-    return count >= 2 && count <= 5;
-});
-
-setupCreateSlider("splitCreateSlider", splitPDF, () => {
-    const file = document.getElementById("splitFile").files[0];
-    const parsed = parseSplitPageNumbers(document.getElementById("splitCount").value);
-    return Boolean(file) && Array.isArray(parsed.pages) && parsed.pages.length >= 1;
-});
-
-setupCreateSlider("jpgCreateSlider", imagesToPDF, () =>
-    selectedJpgFiles.length > 0 || document.getElementById("jpgFiles").files.length > 0
-);
-
-/* SCAN DOCUMENT */
-
-let scannedPhotos = [];
-
-let pendingPhoto = null;
-
-let originalPendingPhoto = null;
-
-let cropper = null;
-
-let previewObjectURL = null;
-
-let isCreatingScannedPDF = false;
-
-const MAX_SCANS = 100;
-
-const cameraInput = document.getElementById("cameraInput");
-
-const scanReview = document.getElementById("scanReview");
-
-const scanPreview = document.getElementById("scanPreview");
-
-const scanActions = document.getElementById("scanActions");
-
-const startScanBtn = document.getElementById("startScanBtn");
-
-const cropEditor = document.getElementById("cropEditor");
-
-const normalScanButtons = document.getElementById("normalScanButtons");
-
-
-
-function clearPreviewURL() {
-
-    if (previewObjectURL) {
-
-        URL.revokeObjectURL(previewObjectURL);
-
-        previewObjectURL = null;
-    }
-}
-
-function showPendingPhoto(file) {
-
-    clearPreviewURL();
-
-    previewObjectURL = URL.createObjectURL(file);
-
-    scanPreview.src = previewObjectURL;
-}
-
-function destroyCropper() {
-
-    if (cropper) {
-
-        cropper.destroy();
-
-        cropper = null;
-    }
-}
-
-/* Normalize captured camera image preserving its true horizontal/vertical orientation */
-async function normalizeCapturedPhoto(file) {
-    let bitmap = null;
-    let imageURL = null;
-    try {
-        if (typeof createImageBitmap === "function") {
-            try {
-                bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-            } catch (optError) {
-                try {
-                    bitmap = await createImageBitmap(file);
-                } catch (plainError) {
-                    bitmap = null;
-                }
-            }
-        }
-        if (!bitmap) {
-            imageURL = URL.createObjectURL(file);
-            const img = new Image();
-            await new Promise((resolve, reject) => {
-                img.onload = resolve;
-                img.onerror = () => reject(new Error("Could not load photo"));
-                img.src = imageURL;
-            });
-            bitmap = img;
-        }
-
-        const width = bitmap.width || bitmap.naturalWidth;
-        const height = bitmap.height || bitmap.naturalHeight;
-        if (!width || !height) return file;
-
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const context = canvas.getContext("2d", { alpha: false });
-        context.fillStyle = "#ffffff";
-        context.fillRect(0, 0, width, height);
-        context.drawImage(bitmap, 0, 0, width, height);
-
-        const blob = await new Promise(resolve => {
-            canvas.toBlob(resolve, "image/jpeg", 0.92);
-        });
-        if (!blob) return file;
-
-        return new File([blob], file.name || "SnapPDF-Scan.jpg", {
-            type: "image/jpeg",
-            lastModified: Date.now()
-        });
-    } finally {
-        if (bitmap && typeof bitmap.close === "function") bitmap.close();
-        if (imageURL) URL.revokeObjectURL(imageURL);
-    }
-}
-
-/* ROTATE CURRENT PHOTO 90 DEGREES CLOCKWISE */
-
-async function rotatePendingPhoto() {
-
-    if (!pendingPhoto) return;
-
-    let imageURL = null;
-
-    try {
-
-        setMessage("scanMessage", "Rotating photo...");
-
-        imageURL = URL.createObjectURL(pendingPhoto);
-
-        const image = new Image();
-
-        await new Promise((resolve, reject) => {
-
-            image.onload = resolve;
-
-            image.onerror = () => reject(new Error("Could not load photo"));
-
-            image.src = imageURL;
-        });
-
-        const canvas = document.createElement("canvas");
-
-        canvas.width = image.naturalHeight;
-
-        canvas.height = image.naturalWidth;
-
-        const context = canvas.getContext("2d");
-
-        context.translate(canvas.width / 2, canvas.height / 2);
-
-        context.rotate(Math.PI / 2);
-
-        context.drawImage(
-            image,
-            -image.naturalWidth / 2,
-            -image.naturalHeight / 2
-        );
-
-        const blob = await new Promise(resolve => {
-
-            canvas.toBlob(resolve, "image/jpeg", 0.92);
-        });
-
-        if (!blob) {
-
-            throw new Error("Could not rotate photo");
-        }
-
-        const rotatedFile = new File(
-            [blob],
-            "SnapPDF-Rotated-Photo.jpg",
-            {type:"image/jpeg"}
-        );
-
-        pendingPhoto = rotatedFile;
-
-        originalPendingPhoto = rotatedFile;
-
-        showPendingPhoto(rotatedFile);
-
-        setMessage(
-            "scanMessage",
-            "Photo rotated 90° clockwise. You can rotate it again, crop it, or press OK."
-        );
-
-    } catch(error) {
-
-        console.error(error);
-
-        setMessage("scanMessage", "Unable to rotate this photo. Please try again.");
-
-    } finally {
-
-        if (imageURL) URL.revokeObjectURL(imageURL);
-    }
-}
-
-function openScanner() {
-
-    if (!IS_PHONE_OR_TABLET) {
-        return;
-    }
-
-    if (scannedPhotos.length >= MAX_SCANS) {
-
-        setMessage(
-            "scanMessage",
-            "Maximum 100 photos reached. You cannot take another photo."
-        );
-
-        return;
-    }
-
-    if (isCreatingScannedPDF) return;
-
-    cameraInput.value = "";
-
-    cameraInput.click();
-}
-
-cameraInput.addEventListener("change", async function() {
-
-    const file = this.files[0];
-
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-
-        setMessage("scanMessage", "Please select a valid image.");
-
-        return;
-    }
-
-    destroyCropper();
-
-    const normalizedFile = await normalizeCapturedPhoto(file);
-
-    originalPendingPhoto = normalizedFile;
-
-    pendingPhoto = normalizedFile;
-
-    showPendingPhoto(normalizedFile);
-
-    scanReview.classList.remove("hidden");
-
-    startScanBtn.classList.add("hidden");
-
-    cropEditor.classList.add("hidden");
-
-    normalScanButtons.classList.remove("hidden");
-
-    setMessage(
-        "scanMessage",
-        `Photo ${scannedPhotos.length + 1} captured. Press OK to keep it, or crop / retry.`
-    );
-});
-
-/* CANCEL SCANNING */
-
-function cancelScan() {
-
-    destroyCropper();
-
-    scannedPhotos = [];
-
-    pendingPhoto = null;
-
-    originalPendingPhoto = null;
-
-    isCreatingScannedPDF = false;
-
-    cameraInput.value = "";
-
-    scanPreview.removeAttribute("src");
-
-    clearPreviewURL();
-
-    scanReview.classList.add("hidden");
-
-    cropEditor.classList.add("hidden");
-
-    normalScanButtons.classList.remove("hidden");
-
-    scanActions.classList.add("hidden");
-
-    showCreateSlider("scanCreateSlider", false);
-
-    startScanBtn.textContent = "📷 Start Scanning";
-
-    startScanBtn.classList.remove("hidden");
-
-    setMessage("scanMessage", "Scanning cancelled.");
-}
-
-/* CROP ON THE SAME PHOTO */
-
-function startCrop() {
-
-    if (!pendingPhoto) return;
-
-    if (typeof Cropper === "undefined") {
-
-        setMessage(
-            "scanMessage",
-            "Crop feature could not load. Please check your internet connection."
-        );
-
-        return;
-    }
-
-    destroyCropper();
-
-    normalScanButtons.classList.add("hidden");
-
-    cropEditor.classList.remove("hidden");
-
-    cropper = new Cropper(scanPreview, {
-
-        viewMode:1,
-        dragMode:"crop",
-        autoCropArea:0.9,
-        responsive:true,
-        restore:false,
-        guides:true,
-        center:true,
-        highlight:true,
-        movable:true,
-        zoomable:true,
-        rotatable:false,
-        scalable:false,
-        background:false
-    });
-
-    setMessage(
-        "scanMessage",
-        "Adjust the red cropping lines directly on your photo. Press Save or Revert."
-    );
-}
-
-/* SAVE CROP */
-
-async function saveCrop() {
-
-    if (!cropper || !pendingPhoto) {
-
-        setMessage("scanMessage", "Please select a crop area first.");
-
-        return;
-    }
-
-    try {
-
-        setMessage("scanMessage", "Saving cropped image...");
-
-        const canvas = cropper.getCroppedCanvas({
-
-            maxWidth:3000,
-            maxHeight:3000,
-            imageSmoothingEnabled:true,
-            imageSmoothingQuality:"high"
-        });
-
-        if (!canvas) {
-
-            setMessage("scanMessage", "Could not crop this image. Please try again.");
-
-            return;
-        }
-
-        const blob = await new Promise(resolve => {
-
-            canvas.toBlob(resolve, "image/jpeg", 0.92);
-        });
-
-        if (!blob) {
-
-            setMessage("scanMessage", "Could not save the cropped image.");
-
-            return;
-        }
-
-        const croppedFile = new File(
-            [blob],
-            "SnapPDF-Cropped-Photo.jpg",
-            {type:"image/jpeg"}
-        );
-
-        destroyCropper();
-
-        pendingPhoto = croppedFile;
-
-        showPendingPhoto(croppedFile);
-
-        cropEditor.classList.add("hidden");
-
-        normalScanButtons.classList.remove("hidden");
-
-        setMessage(
-            "scanMessage",
-            "Cropped image saved. Press OK to accept this photo."
-        );
-
-    } catch(error) {
-
-        console.error(error);
-
-        setMessage("scanMessage", "Unable to save the cropped image.");
-    }
-}
-
-/* REVERT CROP */
-
-function revertCrop() {
-
-    destroyCropper();
-
-    pendingPhoto = originalPendingPhoto;
-
-    showPendingPhoto(originalPendingPhoto);
-
-    cropEditor.classList.add("hidden");
-
-    normalScanButtons.classList.remove("hidden");
-
-    setMessage(
-        "scanMessage",
-        "Original photo restored. You can crop it again or press OK."
-    );
-}
-
-/* ACCEPT PHOTO */
-
-function acceptScanPhoto() {
-    if (!pendingPhoto) return;
-
-    const acceptedPhoto = pendingPhoto;
-    destroyCropper();
-    pendingPhoto = null;
-    originalPendingPhoto = null;
-
-    scanPreview.removeAttribute("src");
-    clearPreviewURL();
-    scanReview.classList.add("hidden");
-    cropEditor.classList.add("hidden");
-    normalScanButtons.classList.remove("hidden");
-
-    // Copy bytes into an independent Uint8Array buffer so earlier photos never get overwritten.
-    const entry = {
-        file: acceptedPhoto,
-        bytes: null,
-        type: acceptedPhoto.type || "image/jpeg",
-        name: `SnapPDF-Scan-${scannedPhotos.length + 1}.jpg`
-    };
-    scannedPhotos.push(entry);
-    acceptedPhoto.arrayBuffer().then(buf => {
-        entry.bytes = new Uint8Array(buf);
-    });
-
-    scanActions.classList.remove("hidden");
-    showCreateSlider("scanCreateSlider", true);
-    startScanBtn.classList.add("hidden");
-
-    if (scannedPhotos.length >= MAX_SCANS) {
-        setMessage(
-            "scanMessage",
-            "100 photos accepted. Slide to create your PDF."
-        );
-        return;
-    }
-
-    setMessage(
-        "scanMessage",
-        `${scannedPhotos.length} photo(s) saved. Tap "+ Next Photo" to capture more or slide to create PDF.`
-    );
-}
-
-/* RETRY PHOTO */
-
-function retryScanPhoto() {
-
-    destroyCropper();
-
-    pendingPhoto = null;
-
-    originalPendingPhoto = null;
-
-    scanPreview.removeAttribute("src");
-
-    clearPreviewURL();
-
-    scanReview.classList.add("hidden");
-
-    cropEditor.classList.add("hidden");
-
-    normalScanButtons.classList.remove("hidden");
-
-    if (scannedPhotos.length > 0) {
-        scanActions.classList.remove("hidden");
-        showCreateSlider("scanCreateSlider", true);
-    } else {
-        startScanBtn.classList.remove("hidden");
-    }
-
-    setMessage(
-        "scanMessage",
-        "Photo discarded. Opening camera again..."
-    );
-
-    openScanner();
-}
-
-/* IMAGE CONVERSION */
-
-async function convertImageToJpeg(file) {
-
-    return new Promise((resolve, reject) => {
-
-        const url = URL.createObjectURL(file);
-
-        const img = new Image();
-
-        img.onload = function() {
-
-            try {
-
-                const canvas = document.createElement("canvas");
-
-                canvas.width = img.naturalWidth;
-
-                canvas.height = img.naturalHeight;
-
-                const ctx = canvas.getContext("2d");
-
-                ctx.fillStyle = "#ffffff";
-
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-                ctx.drawImage(img, 0, 0);
-
-                canvas.toBlob(blob => {
-
-                    URL.revokeObjectURL(url);
-
-                    if (blob) resolve(blob);
-
-                    else reject(new Error("Image conversion failed"));
-
-                }, "image/jpeg", 0.85);
-
-            } catch(error) {
-
-                URL.revokeObjectURL(url);
-
-                reject(error);
-            }
-        };
-
-        img.onerror = function() {
-
-            URL.revokeObjectURL(url);
-
-            reject(new Error("Could not read image"));
-        };
-
-        img.src = url;
-    });
-}
-
-/* SLIDE TO CREATE SCANNED PDF */
-
-setupCreateSlider("scanCreateSlider", createScannedPDF, () =>
-    scannedPhotos.length >= 1 && !isCreatingScannedPDF
-);
-
-/* CREATE SCANNED PDF */
-
-async function createScannedPDF() {
-
-    if (!checkPDFLibrary()) return;
-
-    if (scannedPhotos.length < 1) {
-
-        setMessage(
-            "scanMessage",
-            "Please accept at least 1 photo before creating a PDF."
-        );
-
-        return;
-    }
-
-    if (isCreatingScannedPDF) return;
-
-    isCreatingScannedPDF = true;
-
-    startScanBtn.classList.add("hidden");
-
-    const photosToProcess = scannedPhotos.slice();
-
-    try {
-
-        setMessage("scanMessage", "Creating your scanned PDF...");
-
-        const pdf = await PDFLib.PDFDocument.create();
-
-        await photosToProcess.reduce(async (chain, entry) => {
-
-            await chain;
-
-            const fileOrBlob = entry.bytes
-                ? new File([entry.bytes], entry.name, { type: entry.type })
-                : entry.file;
-
-            const image = await embedImageForPDF(pdf, fileOrBlob);
-
-            const maxWidth = 595;
-
-            const maxHeight = 842;
-
-            const scale = Math.min(
-                maxWidth / image.width,
-                maxHeight / image.height,
-                1
-            );
-
-            const width = image.width * scale;
-
-            const height = image.height * scale;
-
-            const page = pdf.addPage([maxWidth, maxHeight]);
-
-            page.drawImage(image, {
-
-                x:(maxWidth - width) / 2,
-                y:(maxHeight - height) / 2,
-                width:width,
-                height:height
-            });
-
-            await new Promise(resolve => setTimeout(resolve, 0));
-
-        }, Promise.resolve());
-
-        const output = await pdf.save();
-
-        await showPDFResult(
-            "scan",
-            new Blob([output], {type:"application/pdf"}),
-            "SnapPDF-Scanned-Document.pdf",
-            "scanMessage",
-            `Your scanned PDF (${photosToProcess.length} page${photosToProcess.length === 1 ? "" : "s"}) is ready. You can view it now.`
-        );
-
-    } catch(error) {
-
-        console.error(error);
-
-        setMessage(
-            "scanMessage",
-            "Unable to create PDF. Please try again."
-        );
-
-    } finally {
-
-        isCreatingScannedPDF = false;
-
-        if (scannedPhotos.length < MAX_SCANS) {
-
-            startScanBtn.classList.remove("hidden");
-        }
-    }
-}
-
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+drawSaved();
+/* intro */
+addEventListener("load",()=>setTimeout(()=>{$("intro").classList.add("gone");setTimeout(()=>$("intro").remove(),700)},2600));
 </script>
 
 <script type="module">
-
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-
-import {
-    getAuth,
-    GoogleAuthProvider,
-    signInWithPopup,
-    signOut,
-    onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-
-import {
-    getFirestore,
-    doc,
-    setDoc,
-    serverTimestamp
-} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
-
-/* FIREBASE WEB APP CONFIGURATION */
-
-const firebaseConfig = {
-    apiKey: "AIzaSyCgzjNcK06U9N-tQi2riAzVOfXGkUIR4VE",
-    authDomain: "snappdf-48787.firebaseapp.com",
-    projectId: "snappdf-48787",
-    storageBucket: "snappdf-48787.firebasestorage.app",
-    messagingSenderId: "780748862816",
-    appId: "1:780748862816:web:4ceb03a6bdc35937f09a05"
+import{initializeApp}from"https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import{getFirestore,doc,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+const cfg={apiKey:"AIzaSyCgzjNcK06U9N-tQi2riAzVOfXGkUIR4VE",authDomain:"snappdf-48787.firebaseapp.com",projectId:"snappdf-48787",storageBucket:"snappdf-48787.firebasestorage.app",messagingSenderId:"780748862816",appId:"1:780748862816:web:4ceb03a6bdc35937f09a05"};
+const $=id=>document.getElementById(id),m=t=>$("accMsg").textContent=t;
+let auth=null,db=null;
+window.openAccount=()=>$("accountModal").classList.remove("hidden");
+window.closeAccount=()=>$("accountModal").classList.add("hidden");
+window.signInWithGoogle=async()=>{
+ if(!auth)return m("Firebase could not start. Check the configuration and reload.");
+ try{$("gBtn").disabled=true;const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});await signInWithPopup(auth,p);m("Google sign-in successful.")}
+ catch(e){console.error(e);m("Google sign-in failed: "+(e.message||"please try again."))}
+ finally{$("gBtn").disabled=false}
 };
-
-const accountModal = document.getElementById("accountModal");
-
-const accountButton = document.getElementById("accountBtn");
-
-const googleButton = document.getElementById("googleLoginBtn");
-
-const signedOutOptions = document.getElementById("signedOutOptions");
-
-const signedInOptions = document.getElementById("signedInOptions");
-
-const accountMessage = document.getElementById("accountMessage");
-
-const signedInEmail = document.getElementById("signedInEmail");
-
-let auth = null;
-
-let db = null;
-
-function setAccountMessage(message) {
-    accountMessage.textContent = message;
-}
-
-window.openAccount = function() {
-
-    accountModal.classList.remove("hidden");
-};
-
-window.closeAccount = function() {
-
-    accountModal.classList.add("hidden");
-};
-
-window.signInWithGoogle = async function() {
-
-    if (!auth) {
-
-        setAccountMessage("Firebase could not initialize. Please check the Firebase configuration and reload the page.");
-
-        return;
-    }
-
-    try {
-
-        googleButton.disabled = true;
-
-        googleButton.textContent = "Connecting to Google...";
-
-        const provider = new GoogleAuthProvider();
-
-        provider.setCustomParameters({
-            prompt: "select_account"
-        });
-
-        await signInWithPopup(auth, provider);
-
-        setAccountMessage("Google sign-in successful.");
-
-    } catch (error) {
-
-        console.error("Google sign-in error:", error);
-
-        setAccountMessage("Google sign-in failed: " + (error.message || "Please try again."));
-
-    } finally {
-
-        googleButton.disabled = false;
-
-        googleButton.innerHTML = `
-            <svg class="google-logo" viewBox="0 0 48 48" aria-hidden="true">
-                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.73 7.18l7.66 5.94c4.47-4.13 7.11-10.2 7.11-17.59z"/>
-                <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/>
-                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.86l-7.66-5.94c-2.13 1.43-4.86 2.28-8.24 2.28-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48z"/>
-            </svg>
-            Continue with Google`;
-    }
-};
-
-window.signOutUser = async function() {
-
-    if (!auth) return;
-
-    try {
-
-        await signOut(auth);
-
-        setAccountMessage("You have signed out.");
-
-    } catch (error) {
-
-        console.error("Sign-out error:", error);
-
-        setAccountMessage("Sign-out failed: " + (error.message || "Please try again."));
-    }
-};
-
-try {
-
-    const app = initializeApp(firebaseConfig);
-
-    auth = getAuth(app);
-
-    db = getFirestore(app);
-
-    onAuthStateChanged(auth, async user => {
-
-        if (user) {
-
-            accountButton.textContent = "👤 Account";
-
-            signedOutOptions.classList.add("hidden");
-
-            signedInOptions.classList.remove("hidden");
-
-            signedInEmail.textContent = user.email || user.displayName || "Signed in";
-
-            setAccountMessage("Signed in with Google. Syncing your account profile...");
-
-            try {
-
-                await setDoc(doc(db, "users", user.uid), {
-
-                    uid: user.uid,
-
-                    displayName: user.displayName || "",
-
-                    email: user.email || "",
-
-                    photoURL: user.photoURL || "",
-
-                    provider: "google.com",
-
-                    lastLogin: serverTimestamp()
-
-                }, { merge: true });
-
-                setAccountMessage("Your Google account profile has been saved in Firestore.");
-
-            } catch (error) {
-
-                console.error("Firestore profile error:", error);
-
-                setAccountMessage("You are signed in, but your profile could not be saved. Check your Firestore security rules.");
-            }
-
-        } else {
-
-            accountButton.textContent = "👤 Login";
-
-            signedOutOptions.classList.remove("hidden");
-
-            signedInOptions.classList.add("hidden");
-
-            signedInEmail.textContent = "";
-
-            setAccountMessage("Your PDF tools are available without signing in. Sign in with Google to save your account profile.");
-        }
-    });
-
-} catch (error) {
-
-    console.error("Firebase initialization error:", error);
-
-    setAccountMessage("Firebase initialization failed. Please check your Firebase Web App configuration.");
-
-    googleButton.disabled = true;
-}
-
-accountModal.addEventListener("click", event => {
-
-    if (event.target === accountModal) {
-        window.closeAccount();
-    }
-});
-
-document.addEventListener("keydown", event => {
-
-    if (event.key === "Escape") {
-        window.closeAccount();
-    }
-});
-
+window.signOutUser=async()=>{if(!auth)return;try{await signOut(auth);m("You have signed out.")}catch(e){m("Sign-out failed: "+(e.message||"please try again."))}};
+try{
+ const app=initializeApp(cfg);auth=getAuth(app);db=getFirestore(app);
+ onAuthStateChanged(auth,async u=>{
+  $("outOpts").classList.toggle("hidden",!!u);$("inOpts").classList.toggle("hidden",!u);
+  $("accountBtn").textContent=u?"👤 Account":"👤 Login";
+  if(!u){$("who").textContent="";return m("Your PDF tools work without signing in.")}
+  $("who").textContent=u.email||u.displayName||"Signed in";m("Syncing your profile...");
+  try{await setDoc(doc(db,"users",u.uid),{uid:u.uid,displayName:u.displayName||"",email:u.email||"",photoURL:u.photoURL||"",provider:"google.com",lastLogin:serverTimestamp()},{merge:true});m("Your profile has been saved.")}
+  catch(e){console.error(e);m("Signed in, but the profile could not be saved. Check your Firestore security rules.")}
+ });
+}catch(e){console.error(e);m("Firebase initialization failed. Check your Web App configuration.");$("gBtn").disabled=true}
+$("accountModal").addEventListener("click",e=>{if(e.target.id==="accountModal")closeAccount()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAccount()});
 </script>
-
-<script>
-/* SNAPPDF OPENING INTRO - WORKS WITH OR WITHOUT THE WEB ANIMATIONS API */
-(function runSnapPDFIntro() {
-    var overlay = document.getElementById("introOverlay");
-    var animatedLogo = document.getElementById("introLogo");
-    var originalLogo = document.querySelector("header .logo");
-
-    /* Wait for all seven letters to finish dropping. */
-    var letterDropTime = 1500;
-
-    /* Keep the completed logo in the centre for 3 seconds. */
-    var holdTime = 3000;
-
-    var moveTime = 1600;
-    var fallbackTimer = null;
-
-    function finishIntro() {
-        if (fallbackTimer !== null) {
-            window.clearTimeout(fallbackTimer);
-            fallbackTimer = null;
-        }
-        if (overlay && overlay.parentNode) {
-            overlay.parentNode.removeChild(overlay);
-        }
-        document.body.classList.remove("intro-running");
-        if (originalLogo) {
-            originalLogo.style.visibility = "visible";
-        }
-    }
-
-    if (!overlay || !animatedLogo || !originalLogo) {
-        finishIntro();
-        return;
-    }
-
-    function moveLogo() {
-        if (!overlay || !animatedLogo || !originalLogo) {
-            finishIntro();
-            return;
-        }
-
-        /* Measure the real header logo after the page has laid out. */
-        var targetRect = originalLogo.getBoundingClientRect();
-        var logoRect = animatedLogo.getBoundingClientRect();
-
-        if (!targetRect.width || !targetRect.height || !logoRect.width || !logoRect.height) {
-            finishIntro();
-            return;
-        }
-
-        var targetX = targetRect.left + targetRect.width / 2 - window.innerWidth / 2;
-        var targetY = targetRect.top + targetRect.height / 2 - window.innerHeight / 2;
-        var scale = Math.min(targetRect.width / logoRect.width, 1);
-        var finalTransform = "translate3d(" + targetX + "px," + targetY + "px,0) scale(" + scale + ")";
-
-        /* Preferred path: Web Animations API. */
-        if (typeof animatedLogo.animate === "function") {
-            try {
-                var animation = animatedLogo.animate([
-                    { transform: "translate3d(0,0,0) scale(1)" },
-                    { transform: finalTransform }
-                ], {
-                    duration: moveTime,
-                    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-                    fill: "forwards"
-                });
-                animation.onfinish = finishIntro;
-                animation.oncancel = finishIntro;
-                fallbackTimer = window.setTimeout(finishIntro, moveTime + 700);
-                return;
-            } catch (e) {
-                /* Continue with CSS transition fallback below. */
-            }
-        }
-
-        /* Fallback for browsers without Web Animations API support. */
-        animatedLogo.style.transition = "none";
-        animatedLogo.style.transform = "translate3d(0,0,0) scale(1)";
-
-        window.requestAnimationFrame(function () {
-            window.requestAnimationFrame(function () {
-                animatedLogo.style.webkitTransition = "-webkit-transform " + moveTime + "ms cubic-bezier(0.22, 1, 0.36, 1)";
-                animatedLogo.style.transition = "transform " + moveTime + "ms cubic-bezier(0.22, 1, 0.36, 1)";
-                animatedLogo.style.webkitTransform = finalTransform;
-                animatedLogo.style.transform = finalTransform;
-            });
-        });
-
-        fallbackTimer = window.setTimeout(finishIntro, moveTime + 250);
-    }
-
-    /* Start the 3-second hold after the letter-drop animation completes. */
-    window.setTimeout(function () {
-
-        /* Allow fonts and layout to settle before measuring the header. */
-        if (document.fonts && document.fonts.ready) {
-            document.fonts.ready.then(function () {
-                window.requestAnimationFrame(function () {
-                    window.requestAnimationFrame(moveLogo);
-                });
-            }, function () {
-                window.requestAnimationFrame(moveLogo);
-            });
-        } else {
-            window.requestAnimationFrame(function () {
-                window.requestAnimationFrame(moveLogo);
-            });
-        }
-
-    }, letterDropTime + holdTime);
-})();
-</script>
-
 </body>
 </html>
