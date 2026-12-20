@@ -174,6 +174,7 @@ input:focus-visible{box-shadow:0 0 0 4px rgba(139,92,246,.25)}
 @media(max-width:1100px){#saved{width:270px;flex-basis:270px}}
 @media(max-width:760px){#saved{position:static;width:100%;height:auto;flex:none;border-left:0;border-top:1px solid var(--line)}}
 #installBtn{width:100%;margin:6px 0 0;padding:13px}
+select{padding:10px 12px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font:inherit;max-width:100%}
 </style>
 </head>
 <body>
@@ -216,6 +217,7 @@ input:focus-visible{box-shadow:0 0 0 4px rgba(139,92,246,.25)}
  <h2>🖼️ JPG to PDF</h2><p class="desc">Select JPG or PNG images. Each one becomes a page.</p>
  <input type="file" id="jpgFiles" accept="image/*" multiple>
  <div id="jpgList"></div>
+ <label class="desc" style="display:block">Page size: <select id="jpgSize"><option value="a4">A4 (fits each image on a page)</option><option value="orig">Same as the image</option></select></label>
  <div id="jpgS"></div><p class="msg" id="jpgMsg"></p><div id="jpgRes"></div>
 </div></section>
 
@@ -362,9 +364,14 @@ async function toJpeg(file,rotate){
  return new File([blob],(file.name||"photo").replace(/\.[^.]+$/,"")+".jpg",{type:"image/jpeg",lastModified:Date.now()});
 }
 async function embed(pdf,file){
- const bytes=await file.arrayBuffer(),t=(file.type||"").toLowerCase();
- try{if(t==="image/jpeg")return await pdf.embedJpg(bytes);if(t==="image/png")return await pdf.embedPng(bytes)}catch(e){}
- return pdf.embedJpg(await (await toJpeg(file,false)).arrayBuffer());
+ const b=await decode(file),w0=b.width||b.naturalWidth,h0=b.height||b.naturalHeight;
+ if(!w0||!h0)throw new Error("Could not read one of the images.");
+ const k=Math.min(1,3000/Math.max(w0,h0)),w=Math.round(w0*k),h=Math.round(h0*k);
+ const c=document.createElement("canvas");c.width=w;c.height=h;
+ const x=c.getContext("2d",{alpha:false});x.fillStyle="#fff";x.fillRect(0,0,w,h);x.imageSmoothingQuality="high";x.drawImage(b,0,0,w,h);
+ if(b.close)b.close();
+ const blob=await new Promise((ok,no)=>c.toBlob(v=>v?ok(v):no(new Error("Could not convert the image.")),"image/jpeg",.9));
+ return pdf.embedJpg(await blob.arrayBuffer());
 }
 const lib=()=>window.PDFLib?true:(alert("PDF library could not load. Check your connection and refresh."),false);
 /* MERGE */
@@ -448,7 +455,14 @@ async function imagesToPDF(){
  if(!lib())return;
  try{
   say("jpgMsg","Creating PDF...");const pdf=await PDFLib.PDFDocument.create();
-  for(const f of jpgs){const im=await embed(pdf,f);pdf.addPage([im.width,im.height]).drawImage(im,{x:0,y:0,width:im.width,height:im.height})}
+  for(let i=0;i<jpgs.length;i++){
+   say("jpgMsg",`Adding image ${i+1} of ${jpgs.length}...`);
+   const im=await embed(pdf,jpgs[i]);
+   if($("jpgSize").value==="orig"){pdf.addPage([im.width,im.height]).drawImage(im,{x:0,y:0,width:im.width,height:im.height})}
+   else{const land=im.width>im.height,W=land?842:595,H=land?595:842,m=18,k=Math.min((W-2*m)/im.width,(H-2*m)/im.height),w=im.width*k,h=im.height*k;
+    pdf.addPage([W,H]).drawImage(im,{x:(W-w)/2,y:(H-h)/2,width:w,height:h})}
+   await sleep(0);
+  }
   const n=jpgs.length,blob=new Blob([await pdf.save()],{type:"application/pdf"});
   await finish("jpg",[blob],["SnapPDF-Images.pdf"],false,"Your image PDF is ready.",()=>{jpgs=[];drawJpg()});
   bump("pdf",1,`Converted ${n} image${n>1?"s":""} to PDF`);
