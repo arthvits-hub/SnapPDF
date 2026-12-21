@@ -261,7 +261,7 @@ body:not(.dark) .bg i{opacity:.3}
 </div></section>
 
 <section class="view" id="jpg"><div class="wk">
- <h2>🖼️ JPG to PDF</h2><p class="desc">Select JPG or PNG images. Each one becomes a page.</p>
+ <h2>🖼️ Image to PDF</h2><p class="desc">Select JPG or PNG images. Each one becomes a page.</p>
  <input type="file" id="jpgFiles" accept="image/*" multiple>
  <div id="jpgList"></div>
  <label class="desc" style="display:block">Page size: <select id="jpgSize"><option value="a4">A4 (fits each image on a page)</option><option value="orig">Same as the image</option></select></label>
@@ -302,7 +302,7 @@ body:not(.dark) .bg i{opacity:.3}
 <footer><strong>© 2026 SnapPDF.</strong> All rights reserved.<br> <a href="#" data-v="privacy">Privacy Policy</a></footer>
 </main>
 <section id="saved" aria-label="Saved items"><div class="sv-h"><h2>💾 Saved items</h2><span id="svCount">0</span></div><p class="sv-sub">Stored privately on this device.</p><ul id="svList"></ul>
- <button class="btn hidden" id="installBtn">Install app</button></section>
+ <button class="btn hidden" id="installBtn">📲 Install app</button></section>
 
 <div id="prog" class="ov hidden"><div class="box"><h2 id="progT">PDF is preparing...</h2><div class="prog"><div id="progF"></div></div><b id="progP">0%</b></div></div>
 <div id="viewer" class="ov hidden"><div class="box wide"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="viewT">Preview</h3><button class="btn" id="viewX">✕ Close</button></div><iframe id="viewF" title="PDF preview"></iframe><div id="viewI" class="imgs hidden"></div></div></div>
@@ -383,10 +383,11 @@ async function finish(key,blobs,names,isImg,text,after){
  await progress(isImg?"Splitting pages...":"PDF is preparing...");
  results[key]={blobs,names,isImg,after};
  const what=isImg?"image":"PDF";
- $(key+"Res").innerHTML=`<div class="res"><p>Your ${what}${blobs.length>1?"s are":" is"} ready!</p><button class="btn" data-a="view">👁 See ${what}</button><button class="btn" data-a="dl">⬇️ Download ${what}</button><button class="btn sec" data-a="save">💾 Save</button></div>`;
+ $(key+"Res").innerHTML=`<div class="res"><p>Your ${what}${blobs.length>1?"s are":" is"} ready!</p><button class="btn" data-a="view">👁 See ${what}</button><button class="btn" data-a="dl">⬇️ Download ${what}</button>${isImg?`<button class="btn" data-a="gal">📲 Save to Gallery</button>`:""}<button class="btn sec" data-a="save">💾 Save</button></div>`;
  $(key+"Res").querySelector('[data-a=view]').onclick=()=>preview(key);
  $(key+"Res").querySelector('[data-a=dl]').onclick=()=>download(key);
  $(key+"Res").querySelector('[data-a=save]').onclick=()=>saveItem(key);
+ const gb=$(key+"Res").querySelector('[data-a=gal]');if(gb)gb.onclick=()=>toGallery(key);
  say(key+"Msg",text);
 }
 async function renderPdf(blob,box){
@@ -421,6 +422,13 @@ async function outFiles(blobs,names,mime,viaShare){
   try{await navigator.share({files});return "shared"}catch(e){if(e&&e.name==="AbortError")return "cancel"}
  }
  blobs.forEach((b,i)=>setTimeout(()=>save(b,names[i]),i*450));return "saved";
+}
+async function toGallery(key){
+ const r=results[key];if(!r)return;
+ const names=r.blobs.map((_,i)=>r.names[i]||`SnapPDF-Image-${i+1}.png`);
+ const o=await outFiles(r.blobs,names,"image/png",PHONE);
+ if(o==="cancel")return;
+ say(key+"Msg",o==="shared"?"In the share sheet choose Save Image (iPhone) or Gallery / Photos (Android). Each picture is saved separately.":"The share sheet is only available on phones, so the images were downloaded instead.");
 }
 async function download(key){
  const r=results[key];if(!r)return;
@@ -644,6 +652,9 @@ async function drawSaved(){
   const [v,d,x]=li.querySelectorAll("button");v.title="View";d.title="Download";x.title="Delete";
   v.onclick=()=>{results.saved={blobs:it.blobs,names:[it.name],isImg:it.kind==="image"};preview("saved")};
   d.onclick=()=>dlItem(it);
+  if(it.kind==="image"){const g=document.createElement("button");g.className="btn sec";g.textContent="📲";g.title="Save to Gallery";
+   g.onclick=()=>outFiles(it.blobs,it.blobs.map((_,i)=>it.blobs.length===1?it.name+".png":`${it.name}-${i+1}.png`),"image/png",PHONE);
+   li.querySelector(".sv-b").insertBefore(g,x)}
   x.onclick=async()=>{if(await ask({title:"Delete item?",text:`"${it.name}" will be removed from your library.`,ok:"Delete"})){await tx("readwrite",st=>st.delete(it.id));drawSaved()}};
   ul.appendChild(li);
  });
